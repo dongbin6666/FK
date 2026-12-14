@@ -177,6 +177,11 @@
   padding: 7px 9px;
   font: inherit;
   background: #fffef9;
+  color: #3a3526;
+  caret-color: #3a3526;
+}
+.lz-field textarea::placeholder {
+  color: #9a8f78;
 }
 .lz-primary {
   display: inline-block;
