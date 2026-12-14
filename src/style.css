@@ -85,7 +85,6 @@ p {
 .mono,
 .eyebrow,
 .case-kicker,
-.brand small,
 .paper-kicker {
   font-family: var(--mono), var(--sans);
 }
@@ -163,22 +162,11 @@ p {
   height: 40px;
   border-radius: 5px;
 }
-.brand > span:nth-child(2) {
-  display: flex;
-  flex-direction: column;
-}
 .brand strong {
   font-family: var(--serif);
-  font-size: 23px;
+  font-size: 28px;
   line-height: 1.02;
   letter-spacing: 0.06em;
-}
-.brand small {
-  font-size: 9px;
-  letter-spacing: 0.17em;
-  color: #cbbca6;
-  margin-top: 4px;
-  line-height: 1;
 }
 .nav {
   display: flex;
@@ -635,6 +623,7 @@ p {
   align-items: center;
   padding: 15px 0;
 }
+.site-footer a,
 .site-footer button,
 .link,
 .photo-link {
@@ -1503,10 +1492,7 @@ th {
     height: 33px;
   }
   .brand strong {
-    font-size: 20px;
-  }
-  .brand small {
-    font-size: 8px;
+    font-size: 24px;
   }
   .guide-link {
     padding: 6px 9px;
