@@ -1,23 +1,32 @@
-# 《探方》项目约定
+# Repository Guidelines
 
-使用简体中文。React、TypeScript、Vite，桌面优先，保留触控。用两空格缩进，组件 PascalCase，函数和变量 camelCase。按[开发与验证](README.md#开发与验证)定位实现，行为变更同步 `specs/<case-id>/` 场景。
+## Project Structure and Style
 
-## 证据与交互
+《探方》 is a desktop-first React, TypeScript, Vite, and WebGL archaeology simulator. Write in Simplified Chinese.
 
-案例清单、素材与署名在 `public/cases/<case-id>/`。保留原始编号、授权与出处，明确区分实测、推测和教学模拟。修改资料时按[证据核对技能](.agents/skills/check-sherd-evidence/SKILL.md)验证。
+- `src/excavation/`, `src/lab/`, and `src/archive/` implement H690. Three.js and native WebGL share trench geometry.
+- In `src/majiayao/`, `vessel.ts` defines eight sherds and their seams, `table.ts` handles fitting, and `journal.ts` replays actions.
+- `src/dazuizi/` contains the F3 room, jar, and grain views. Each case keeps its manifest, assets, and credits in `public/cases/<case-id>/`.
+- Use two-space indentation, PascalCase components, and camelCase functions and variables.
 
-- H690 即使暂停开放也要兼容旧档。三维桌面比较两件出土陶片，保存拟合边标记。区分专家配对、未核验和补记，只连线提取前登记的探点。
-- 半山彩陶以大都会艺术博物馆藏品 `1992.165.9` 的四张照片为依据，断口、位置和深度标明模拟。两张 3×4 图均能选点。已提取陶片和拼合组同桌展示，拖动移动、右拖旋转、空白处环绕、滚轮缩放，匹配边高亮，松开时在桌内吸附。
-- 大嘴子 F3 各视图共用实测边界、15 处遗物和 5 个柱洞。教学罐与半透明建筑要标明，罐与物种的对应须有样品记录。
-- 南海Ⅰ号用同一海床完成测量、取样、托取和交接。保留[作业前置条件与复测记录](specs/nanhai/requirements.md)，区分文献依据与教学坐标。
+## Local Development
 
-现场与研究视图共享网格，Three.js 与原生 WebGL 保持几何和判定一致。指针离开即结束刷土，再按下才继续。各案独立记录动作，IndexedDB 不可用时回退 localStorage，旧动作可回放，组位姿独立于相机。
+- `pnpm dev` starts Vite. `pnpm build` type-checks and builds `dist/`. `pnpm preview` serves the build.
+- `pnpm test` runs colocated Vitest `*.test.ts` files. `pnpm test:e2e` runs Playwright in `tests/e2e/`. `pnpm check:case` checks attribution, photos, and manifests.
 
-标题用思源宋体，正文用思源黑体，编号等宽。保留 H690 炭黑侧光封面、日光探方、暖灰接触阴影工作台及象牙色报告。
+Reuse installed tools. For dependency or model downloads and environment changes, document versions, sources, absolute paths, impact, and rollback steps. Obtain explicit approval first.
 
-## 开发与验证
+## Evidence and Interaction
 
-- 复用已有 Node.js 24 和 pnpm。工具自动补依赖也属于安装。下载依赖或模型、安装及环境变更前，先说明版本、来源、绝对路径、影响和回退方案，获明确同意再执行。
-- `pnpm dev` 启动，`pnpm test` 跑 Vitest，`pnpm build` 类型检查并构建，`pnpm preview` 预览。浏览器验收基于最新构建，`pnpm test:e2e` 跑 Playwright。`pnpm check:case` 与技能内的 Node 校验入口二选一。
-- 按受影响场景用浏览器核对缺失记录、地图、拼合、刷新及恢复。覆盖 1366×768、1440×900、禁用 WebGL 和案例规定的触控、存储降级路径。
-- 提交用祈使句。PR 关联问题或场景，列出已执行检查，视觉变更附截图。
+- **H690.** Preserve IDs, licenses, and verified pairs. Compare two excavated sherds on the 3D table and save proposed edge marks. Label unverified pairs and late entries (`补记`). Connect only findspots recorded before lifting. [Daxinzhuang-18K dataset](https://doi.org/10.5281/zenodo.21553799)
+- **半山彩陶.** Base the vessel on four Met photographs of object `1992.165.9`. Label breaks, findspots, and depths as simulated. Both 3×4 maps open the selected findspot. Show all lifted pieces together, including joined groups. Drag to move, right-drag to turn, drag empty space to orbit, and scroll to zoom. Highlight matching edges and snap on release within the table.
+- **F3.** Map the measured boundary, 15 finds, and five postholes across views. Label teaching vessels and translucent architecture. Verify vessel identities and species against sample records.
+- Share meshes across field and study views. End brush strokes on pointer exit and resume on a new press. Keep deterministic rules across renderers and separate IndexedDB journals with localStorage fallback. Replay legacy actions and store group poses independently of the camera.
+
+## Verification and Pull Requests
+
+Use Source Han Serif SC headings, Source Han Sans SC text, and monospaced IDs. Use charcoal for H690’s side-lit cover, daylight in trenches, warm gray worktables with contact shadows, and ivory reports.
+
+Maintain SDD scenarios in `specs/<case-id>/`. With browser MCP, test incomplete records, maps, joins, reloads, and restoration at 1366×768 and 1440×900, including disabled WebGL. Preserve touch controls.
+
+Use imperative commits. PRs link an issue or scenario, list checks, and include screenshots for visual changes.

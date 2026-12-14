@@ -44,7 +44,10 @@ export function SiteHome({ cases }: { cases: readonly CaseId[] }) {
     <div className="portal">
       <a className="skip" href="#portal-cases">跳到探方入口</a>
       <header className="portal-header">
-        <SiteBrand />
+        <div className="wrap">
+          <SiteBrand />
+          <span className="portal-name">田野考古模拟器</span>
+        </div>
       </header>
       <main className="portal-main">
         <section className="portal-gallery" aria-label="探方封面" aria-roledescription="轮播"
@@ -64,64 +67,62 @@ export function SiteHome({ cases }: { cases: readonly CaseId[] }) {
             const entry = caseCards[id]
             const current = i === index
             return (
-              <article key={id} data-case={id} className={'portal-slide' + (current ? ' current' : '')}
-                aria-hidden={!current} inert={!current} aria-labelledby={'cover-' + id}>
-                <div className="portal-photo">
-                  <img className="portal-plate" src={entry.cover} alt={entry.alt}
-                    fetchPriority={i === 0 ? 'high' : 'low'} onError={hideBrokenImage} />
-                </div>
-                <div className="portal-copy">
-                  <div>
-                    <h1 id={'cover-' + id}>{entry.headline}</h1>
-                    <p>{entry.context}</p>
-                  </div>
+              <article key={id} className={'portal-slide' + (current ? ' current' : '')}
+                aria-hidden={!current} inert={!current} aria-label={entry.headline}>
+                <img className="portal-plate" src={entry.cover} alt={entry.alt}
+                  fetchPriority={i === 0 ? 'high' : 'low'} onError={hideBrokenImage} />
+                <div className="portal-shade" />
+                <div className="wrap portal-copy">
+                  <p className="portal-context">{entry.context}</p>
+                  <h1>{entry.headline}</h1>
+                  <p className="portal-question">{entry.question}</p>
                   <a className="portal-visit" href={overview(id)}>
-                    {entry.action} <Icon name="arrow" size={19} />
+                    {id === 'nanhai' ? '进入海底调查' : '查看探方概览'} <Icon name="arrow" size={19} />
                   </a>
                 </div>
+                <p className="portal-credit">{entry.caption}</p>
               </article>
             )
           })}
-          <div className="portal-legend">
-            <p className="portal-credit">{caseCards[cases[index]].caption}</p>
-            {multiple && (
-              <div className="portal-controls" role="group" aria-label="轮播控制">
-                <button aria-label="上一张" onClick={() => step(-1)}>
-                  <Icon name="chevron" size={16} style={{ transform: 'rotate(180deg)' }} />
-                </button>
-                <span className="portal-counter" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
-                  <b>{number(index + 1)}</b><span>/</span>{number(cases.length)}
-                </span>
-                <button ref={nextButton} aria-label="下一张" onClick={() => step(1)}><Icon name="chevron" size={16} /></button>
-                <button aria-label={playing ? '暂停轮播' : '播放轮播'} onClick={() => setPlaying((v) => !v)}>
-                  <Icon name={playing ? 'pause' : 'play'} size={15} />
-                </button>
-              </div>
-            )}
-          </div>
+          {multiple && (
+            <div className="portal-controls" role="group" aria-label="轮播控制">
+              <span className="portal-counter" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
+                <b>{number(index + 1)}</b><span>/</span>{number(cases.length)}
+              </span>
+              <button aria-label="上一张" onClick={() => step(-1)}>
+                <Icon name="chevron" size={16} style={{ transform: 'rotate(180deg)' }} />
+              </button>
+              <button ref={nextButton} aria-label="下一张" onClick={() => step(1)}><Icon name="chevron" size={16} /></button>
+              <button aria-label={playing ? '暂停轮播' : '播放轮播'} onClick={() => setPlaying((v) => !v)}>
+                <Icon name={playing ? 'pause' : 'play'} size={16} />
+              </button>
+            </div>
+          )}
         </section>
         <nav className="portal-directory" aria-labelledby="portal-cases">
-          <h2 id="portal-cases" tabIndex={-1}>选择探方</h2>
-          <div className="portal-links">
-            {cases.map((id, i) => {
-              const entry = caseCards[id]
-              return (
-                <a key={id} className="portal-entry" href={overview(id)} data-case={id}
-                  aria-labelledby={'entry-site-' + id + ' entry-title-' + id}
-                  aria-describedby={'entry-summary-' + id}>
-                  <span className="portal-thumb">
-                    <Icon name="layers" size={22} />
-                    <img src={entry.cover} alt="" onError={hideBrokenImage} />
-                  </span>
-                  <span className="portal-entry-copy">
-                    <strong id={'entry-title-' + id}>{entry.title}</strong>
-                    <small id={'entry-site-' + id}>{caseLabels[i]} · {entry.site}</small>
-                    <span id={'entry-summary-' + id}>{entry.summary}</span>
-                  </span>
-                  <span className="portal-entry-arrow"><Icon name="arrow" size={19} /></span>
-                </a>
-              )
-            })}
+          <div className="wrap">
+            <h2 id="portal-cases" tabIndex={-1}>选择探方</h2>
+            <div className="portal-links">
+              {cases.map((id, i) => {
+                const entry = caseCards[id]
+                return (
+                  <a key={id} className="portal-entry" href={overview(id)}
+                    aria-labelledby={'entry-site-' + id + ' entry-title-' + id}
+                    aria-describedby={'entry-summary-' + id}>
+                    <span className="portal-thumb">
+                      <Icon name="layers" size={22} />
+                      <img src={entry.cover} alt="" onError={hideBrokenImage} />
+                    </span>
+                    <span className="portal-entry-copy">
+                      <small id={'entry-site-' + id}>{caseLabels[i]} · {entry.site}</small>
+                      <strong id={'entry-title-' + id}>{entry.title}</strong>
+                      <span id={'entry-summary-' + id} className="portal-entry-summary">{entry.summary}</span>
+                    </span>
+                    <span className="portal-entry-arrow"><Icon name="arrow" size={21} /></span>
+                  </a>
+                )
+              })}
+            </div>
           </div>
         </nav>
       </main>

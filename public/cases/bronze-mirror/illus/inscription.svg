@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160">
+  <rect width="320" height="160" fill="#fbf8f0"/>
+  <circle cx="160" cy="80" r="64" fill="none" stroke="#8a6420" stroke-width="3.5"/>
+  <circle cx="160" cy="80" r="48" fill="none" stroke="#8a6420" stroke-width="3.5"/>
+  <circle cx="160" cy="80" r="56" fill="none" stroke="#b8860b" stroke-width="10" stroke-dasharray="3 9" stroke-linecap="round" opacity="0.85"/>
+  <circle cx="160" cy="80" r="30" fill="none" stroke="#c9a961" stroke-width="2"/>
+  <g fill="#6b4f1d" font-size="10" font-family="sans-serif">
+    <text x="128" y="132">外区铭文环带</text>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160">
+  <rect width="320" height="160" fill="#fbf8f0"/>
+  <!-- 锈层 -->
+  <circle cx="62" cy="76" r="32" fill="#6b5a42" stroke="#4a3d2a" stroke-width="2.5"/>
+  <g stroke="#3a3226" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.8">
+    <path d="M48 66 q8 6 16 0"/>
+    <path d="M54 86 q10 5 18 0"/>
+    <path d="M66 72 q6 8 2 14"/>
+  </g>
+  <!-- 打磨箭头 -->
+  <g stroke="#8a6420" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M102 76 h26"/>
+    <path d="M122 69 l8 7 l-8 7"/>
+    <path d="M176 76 h26"/>
+    <path d="M196 69 l8 7 l-8 7"/>
+  </g>
+  <!-- 磨镜工具（布/盘） -->
+  <g stroke="#8a6420" stroke-width="2.5" fill="#f0e6cc">
+    <circle cx="148" cy="76" r="14"/>
+    <path d="M148 62 v-8" stroke-linecap="round"/>
+  </g>
+  <!-- 亮面 -->
+  <circle cx="254" cy="76" r="32" fill="#e8c874" stroke="#b8860b" stroke-width="2.5"/>
+  <path d="M238 62 q14 -8 30 2" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.9"/>
+  <g fill="#6b4f1d" font-size="10" font-family="sans-serif">
+    <text x="44" y="130">锈层</text>
+    <text x="132" y="130">打磨</text>
+    <text x="238" y="130">亮面</text>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+{
+  "id": "blue-white-vase",
+  "title": "青花瓷盘",
+  "version": 2,
+  "vessel": {
+    "relic": "青花凤凰牡丹盘（克利夫兰艺术博物馆 1954.579）",
+    "period": "明晚期 约1550–1610",
+    "diameterCm": 28,
+    "museum": "克利夫兰艺术博物馆"
+  },
+  "source": {
+    "title": "青花凤凰牡丹盘 · 釉下钴蓝",
+    "institutions": ["克利夫兰艺术博物馆"],
+    "url": "https://www.clevelandart.org/art/1954.579",
+    "note": "器形与纹饰据公开资料整理；尺度与细节为教学复原，非精确测绘。三维为程序化圆盘，盘面纹样由学习者在画布上绘制。"
+  },
+  "image": {
+    "cover": "cover.jpg",
+    "reference": "plate-photo.jpg",
+    "source": "Cleveland Museum of Art · 1954.579 Plate with Phoenix and Peonies",
+    "license": "CC0 1.0 Public Domain",
+    "url": "https://www.clevelandart.org/art/1954.579"
+  },
+  "license": {
+    "model": "程序化圆盘 · 本项目原创",
+    "texture": "学习者绘制（盘面画布）",
+    "text": "教学改写"
+  },
+  "zones": ["盘心", "内壁", "口沿", "底足"]
+}

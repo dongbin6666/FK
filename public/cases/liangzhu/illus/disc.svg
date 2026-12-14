@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160">
+  <rect width="320" height="160" fill="#fbf8f0"/>
+  <circle cx="160" cy="80" r="62" fill="#dfe6d8"/>
+  <circle cx="160" cy="80" r="18" fill="#fbf8f0" stroke="#7a9a7a" stroke-width="3"/>
+  <circle cx="160" cy="80" r="62" fill="none" stroke="#6b7a45" stroke-width="4"/>
+  <text x="196" y="60" font-size="11" fill="#4a6a4a">好肉</text>
+  <text x="150" y="84" font-size="10" fill="#6b7a45">好</text>
+  <line x1="190" y1="56" x2="172" y2="52" stroke="#8a7c5c" stroke-width="1.5"/>
+</svg>

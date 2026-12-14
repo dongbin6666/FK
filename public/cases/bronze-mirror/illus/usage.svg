@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160">
+  <rect width="320" height="160" fill="#fbf8f0"/>
+  <!-- 左：铜镜与系绳 -->
+  <g stroke="#8a6420" stroke-width="2.5" fill="none">
+    <circle cx="64" cy="82" r="28" fill="#f0e6cc"/>
+    <circle cx="64" cy="82" r="5" fill="#c9a961"/>
+    <path d="M64 54 q-10 -12 2 -18" stroke-linecap="round"/>
+  </g>
+  <!-- 中对镜人像剪影 -->
+  <g stroke="#8a6420" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="162" cy="66" r="10" fill="#f0e6cc"/>
+    <path d="M150 86 q12 -10 24 0"/>
+    <path d="M162 76 v14"/>
+  </g>
+  <!-- 右：礼俗符号（锦盒/结绳/折布） -->
+  <g stroke="#b8860b" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="230" y="62" width="28" height="20" rx="2"/>
+    <path d="M244 62 v20 M230 72 h28"/>
+    <circle cx="268" cy="100" r="8"/>
+    <circle cx="280" cy="100" r="8"/>
+    <path d="M226 104 l8 -6 l8 6 l8 -6"/>
+  </g>
+  <g fill="#6b4f1d" font-size="10" font-family="sans-serif">
+    <text x="46" y="132">照容</text>
+    <text x="238" y="132">礼俗</text>
+    <text x="236" y="30">教学示意（自制）</text>
+  </g>
+</svg>

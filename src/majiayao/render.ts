@@ -295,6 +295,12 @@ function gpu(canvas: HTMLCanvasElement, atlas: HTMLCanvasElement, model: MeshCol
           gl.drawArrays(gl.LINES, 0, seam.lines.length / 3)
         }
     },
+    updateAtlas(next: HTMLCanvasElement) {
+      gl.bindTexture(gl.TEXTURE_2D, texture)
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, next)
+      gl.generateMipmap(gl.TEXTURE_2D)
+    },
     dispose() {
       for (const b of [...meshes, ...lines.values()]) gl.deleteBuffer(b)
       gl.deleteTexture(texture)

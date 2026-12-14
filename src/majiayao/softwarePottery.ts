@@ -6,10 +6,13 @@ import { rotate, stride, type MeshCollection, type Vec3 } from './vessel'
 // groups have the same visibility as the pick ray, even without WebGL.
 export function softwarePottery(canvas: HTMLCanvasElement, atlas: HTMLCanvasElement, model: MeshCollection) {
   const ctx = canvas.getContext('2d')!
-  const texture = atlas.getContext('2d')!.getImageData(0, 0, atlas.width, atlas.height)
+  let texture = atlas.getContext('2d')!.getImageData(0, 0, atlas.width, atlas.height)
   let image: ImageData, depth: Float32Array
   return {
     mode: 'software',
+    updateAtlas(next: HTMLCanvasElement) {
+      texture = next.getContext('2d')!.getImageData(0, 0, next.width, next.height)
+    },
     draw({ camera, parts, lines = [] }: Frame) {
       const w = canvas.width,
         h = canvas.height,

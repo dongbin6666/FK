@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160">
+  <rect width="320" height="160" fill="#fbf8f0"/>
+  <g stroke="#6b7a45" stroke-width="3" fill="none">
+    <circle cx="52" cy="80" r="20"/>
+    <path d="M96 60 h 32 v 40 h -32 z"/>
+    <circle cx="172" cy="80" r="14"/>
+    <circle cx="172" cy="80" r="4"/>
+    <path d="M214 60 q 18 20 0 40"/>
+    <path d="M222 56 q 26 24 0 48"/>
+    <path d="M270 64 l 14 16 l -14 16"/>
+  </g>
+  <g font-size="10" fill="#4a6a4a">
+    <text x="36" y="120">选料</text>
+    <text x="92" y="120">切圆</text>
+    <text x="158" y="120">钻孔</text>
+    <text x="212" y="122">打磨</text>
+  </g>
+</svg>
