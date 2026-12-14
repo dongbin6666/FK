@@ -7,6 +7,9 @@ const scenes = {
   majiayao: lazy(() => import('./majiayao/Majiayao')),
   dazuizi: lazy(() => import('./dazuizi/Dazuizi')),
   nanhai: lazy(() => import('./nanhai/Nanhai')),
+  liangzhu: lazy(() => import('./liangzhu/Liangzhu')),
+  'blue-white-vase': lazy(() => import('./blue-white-vase/BlueWhiteVase')),
+  'bronze-mirror': lazy(() => import('./bronze-mirror/Mirror')),
 }
 
 export default function App({ cases, active }: { cases: CaseId[]; active?: CaseId }) {

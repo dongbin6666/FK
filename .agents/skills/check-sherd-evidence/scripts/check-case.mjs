@@ -260,3 +260,24 @@ assert.deepEqual(ship.finds.map(f => [f.id,f.station,f.source]), [
 assert.equal(new Set(ship.finds.map(f=>f.code)).size,6)
 assert.ok(ship.finds.every(f=>shipSources.has(f.source) && ship.stations.some(s=>s.id===f.station)))
 console.log('南海Ⅰ号的原址测绘、钢钎、泥样与瓷器提取出处、教学位置、旧档和图像授权通过校验。')
+// 中国铜镜「文物知识」页配图校验（append-only）
+const mirrorRoot = new URL('../bronze-mirror/', base)
+const mirrorKnow = JSON.parse(await readFile(new URL('knowledge.json', mirrorRoot), 'utf8'))
+assert.ok(Array.isArray(mirrorKnow.cards) && mirrorKnow.cards.length >= 6, '铜镜知识卡不足 6 张')
+const seenImg = new Set()
+for (const c of mirrorKnow.cards) {
+  assert.ok(c.image && typeof c.image === 'string', '铜镜卡缺 image: ' + c.id)
+  assert.ok(!seenImg.has(c.image), '铜镜卡 image 重复: ' + c.image)
+  seenImg.add(c.image)
+  const buf = await readFile(new URL(c.image, mirrorRoot))
+  assert.ok(buf.length > 0, '铜镜卡图片为空: ' + c.id + ' ' + c.image)
+  if (c.image.endsWith('.svg')) {
+    const s = buf.toString('utf8').trim()
+    assert.ok(s.startsWith('<svg'), 'SVG 非法: ' + c.image)
+    assert.ok(/viewBox=/.test(s), 'SVG 缺 viewBox: ' + c.image)
+  } else if (c.image.endsWith('.jpg')) {
+    assert.equal(buf.readUInt16BE(0), 0xffd8, c.image)
+    assert.equal(buf.readUInt16BE(buf.length - 2), 0xffd9, c.image)
+  }
+}
+console.log('中国铜镜知识页 ' + mirrorKnow.cards.length + ' 张卡配图齐全、文件有效通过校验。')

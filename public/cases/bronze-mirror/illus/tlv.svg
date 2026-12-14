@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160">
+  <rect width="320" height="160" fill="#fbf8f0"/>
+  <g stroke="#8a6420" stroke-width="3.5" fill="none">
+    <circle cx="160" cy="80" r="64"/>
+    <circle cx="160" cy="80" r="44"/>
+  </g>
+  <rect x="136" y="56" width="48" height="48" fill="none" stroke="#b8860b" stroke-width="2.5"/>
+  <g stroke="#b8860b" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 58 v-9 M142 49 h16"/>
+    <path d="M138 74 h-9 M129 74 v12"/>
+    <path d="M186 96 l10 10 M196 96 l-10 10"/>
+  </g>
+  <g fill="#c9a961" stroke="#8a6420" stroke-width="1.5">
+    <circle cx="160" cy="48" r="4"/>
+    <circle cx="160" cy="112" r="4"/>
+    <circle cx="128" cy="80" r="4"/>
+    <circle cx="192" cy="80" r="4"/>
+    <circle cx="137" cy="57" r="3"/>
+    <circle cx="183" cy="57" r="3"/>
+    <circle cx="137" cy="103" r="3"/>
+    <circle cx="183" cy="103" r="3"/>
+  </g>
+  <g fill="#6b4f1d" font-size="10" font-family="sans-serif">
+    <text x="147" y="34">T</text>
+    <text x="112" y="86">L</text>
+    <text x="203" y="118">V</text>
+    <text x="200" y="50">乳丁</text>
+  </g>
+</svg>

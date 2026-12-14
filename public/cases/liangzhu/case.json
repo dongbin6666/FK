@@ -1,0 +1,32 @@
+{
+  "id": "liangzhu",
+  "title": "良渚玉璧三维观察",
+  "version": 2,
+  "vessel": {
+    "relic": "良渚文化玉璧（克利夫兰艺术博物馆 1917.974）",
+    "diameterCm": 22.4,
+    "thicknessCm": 0.9,
+    "boreCm": 5.2,
+    "museum": "克利夫兰艺术博物馆"
+  },
+  "source": {
+    "title": "良渚玉璧 · 好肉与中孔",
+    "institutions": ["克利夫兰艺术博物馆"],
+    "url": "https://www.clevelandart.org/art/1917.974",
+    "note": "器形与比例据公开资料整理；尺度与细节为教学复原，非精确测绘。三维为程序化旋转体，正面贴图取自馆藏照片。"
+  },
+  "image": {
+    "front": "bi-front.jpg",
+    "cover": "cover.jpg",
+    "source": "Cleveland Museum of Art · 1917.974 Ceremonial Disc (Bi), Liangzhu culture",
+    "license": "CC0 1.0 Public Domain",
+    "url": "https://www.clevelandart.org/art/1917.974"
+  },
+  "license": {
+    "model": "程序化旋转体 · 本项目原创",
+    "texture": "馆藏照片重投影（CC0）",
+    "text": "教学改写"
+  },
+  "zones": 8,
+  "steps": ["选料", "切割成圆", "管钻中孔", "打磨抛光"]
+}

@@ -4,13 +4,16 @@ import { routes, type Page } from './ui'
 import type { CaseId } from './caseCatalog'
 import { SiteBrand } from './SiteBrand'
 
-export type CasePage = Page | 'settlement' | 'dive'
+export type CasePage = Page | 'settlement' | 'dive' | 'knowledge'
 const dazuiziRoutes = { home: '遗址全景', lab: '文物观察', archive: '调查案卷' }
 const caseRoutes = {
   dazuizi: dazuiziRoutes,
   nanhai: { dive: '海底调查', archive: '潜水案卷' },
   h690: routes,
   majiayao: routes,
+  liangzhu: { home: '玉璧概览', lab: '磨璧观察', knowledge: '文物知识', archive: '观察案卷' },
+  'blue-white-vase': { home: '花瓶概览', lab: '绘青花', knowledge: '文物知识', archive: '观察案卷' },
+  'bronze-mirror': { home: '铜镜概览', lab: '磨镜观察', knowledge: '文物知识', archive: '观察案卷' },
 }
 export function locationPage(): Page {
   const key = location.hash.slice(1)
@@ -32,8 +35,9 @@ export function CaseLayout({
   const [menu, setMenu] = useState(false)
   useEffect(() => setMenu(false), [page])
   const activePage = page === 'settlement' ? 'home' : page
+  const extra = (id === 'majiayao' ? ' mj-app' : '') + (id === 'liangzhu' || id === 'blue-white-vase' || id === 'bronze-mirror' ? ' lz-app' : '')
   return (
-    <div className={'app page-' + page + (id === 'majiayao' ? ' mj-app' : '')}>
+    <div className={'app page-' + page + extra}>
       <a
         className="skip"
         href="#main-content"
@@ -77,7 +81,7 @@ export function CaseLayout({
       <div id="main-content" tabIndex={-1}>{children}</div>
       <footer className="site-footer">
         <div className="wrap">
-          <a href="./">返回首页</a>
+          <span>探方 · 数字考古教学实验</span>
           <button onClick={onCredit}>数据来源与署名</button>
         </div>
       </footer>

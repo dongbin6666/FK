@@ -1,0 +1,18 @@
+{
+  "cards": [
+    { "id": "c1", "title": "出土与身世", "theme": "出土", "image": "bi-front.jpg", "body": "玉璧是良渚文化的高等级玉礼器，多见于反山、瑶山等贵族大墓。本案例参照的玉璧现藏克利夫兰艺术博物馆（1917.974）。", "sourceRef": "Cleveland Museum of Art 1917.974" },
+    { "id": "c2", "title": "年代与文明", "theme": "年代", "image": "illus/timeline.svg", "body": "良渚文化约距今 5300–4300 年，分布于长江下游。良渚古城遗址于 2019 年列入世界文化遗产名录。", "sourceRef": "良渚古城遗址·世界遗产名录" },
+    { "id": "c3", "title": "形制：好肉与好", "theme": "形制", "image": "illus/disc.svg", "body": "玉璧是外圆、中心有穿孔的扁平玉器。玉质实体的部分称“好肉”，中间的孔称“好”。器表平整、边缘圆润。", "sourceRef": "《说文》/考古通识" },
+    { "id": "c4", "title": "礼制：以苍璧礼天", "theme": "礼制", "image": "illus/ritual.svg", "body": "《周礼》有“以苍璧礼天”之说。玉璧是祭天的礼器，常与玉琮（礼地）、玉钺（军权）成组随葬，标识墓主身份与权力。", "sourceRef": "《周礼·春官·大宗伯》" },
+    { "id": "c5", "title": "工艺：琢玉四步", "theme": "工艺", "image": "illus/craft.svg", "body": "选料→切割成圆→管钻中孔→打磨抛光。以解玉砂配合绳、竹与管钻加工，当时尚无金属砣具。", "sourceRef": "良渚玉器工艺研究" },
+    { "id": "c6", "title": "璧与琮：天与地", "theme": "礼制", "image": "illus/cong.svg", "body": "璧圆象天、琮方象地，“苍璧礼天，黄琮礼地”。二者常成组出现，是良渚礼制的核心组合。", "sourceRef": "《周礼》/良渚文化研究" }
+  ],
+  "quiz": [
+    { "id": "q1", "q": "玉璧的基本形制是？", "type": "single", "topic": "形制", "options": [ { "id": "a", "label": "外圆、中有穿孔的扁平玉器" }, { "id": "b", "label": "外方内圆的柱体" }, { "id": "c", "label": "实心圆球" } ], "correct": "a", "explain": "玉璧外圆、中心有孔，扁平；外方内圆的柱体是玉琮。" },
+    { "id": "q2", "q": "“以苍璧礼天”出自哪部典籍？", "type": "single", "topic": "礼制", "options": [ { "id": "a", "label": "《周礼》" }, { "id": "b", "label": "《史记》" }, { "id": "c", "label": "《论语》" } ], "correct": "a", "explain": "《周礼·春官·大宗伯》记载“以苍璧礼天，以黄琮礼地”。" },
+    { "id": "q3", "q": "玉璧中间穿孔通常用什么方法加工？", "type": "single", "topic": "工艺", "options": [ { "id": "a", "label": "竹管蘸解玉砂对钻" }, { "id": "b", "label": "金属钻头高速钻" }, { "id": "c", "label": "直接敲出孔" } ], "correct": "a", "explain": "良渚时期没有金属砣具，中孔用竹管加解玉砂上下对钻而成。" },
+    { "id": "q4", "q": "玉璧上平整的玉质实体部分称为？", "type": "single", "topic": "形制", "options": [ { "id": "a", "label": "好肉" }, { "id": "b", "label": "射" }, { "id": "c", "label": "节" } ], "correct": "a", "explain": "玉璧的实体玉面称“好肉”，中间的孔称“好”。" },
+    { "id": "q5", "q": "与玉璧配对、寓意“礼地”的器物是？", "type": "pair", "topic": "礼制", "options": [ { "id": "a", "label": "玉琮" }, { "id": "b", "label": "玉钺" }, { "id": "c", "label": "玉戈" } ], "correct": "a", "explain": "“苍璧礼天，黄琮礼地”，玉琮方形象地，用于礼地。" },
+    { "id": "q6", "q": "良渚玉璧最常出土于哪类遗迹？", "type": "single", "topic": "出土", "options": [ { "id": "a", "label": "高等级贵族墓葬" }, { "id": "b", "label": "普通民居" }, { "id": "c", "label": "陶窑作坊" } ], "correct": "a", "explain": "玉璧是高等级礼器，多见于反山、瑶山等贵族大墓。" }
+  ]
+}

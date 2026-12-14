@@ -1,0 +1,18 @@
+{
+  "cards": [
+    { "id": "c1", "title": "青花是什么", "theme": "工艺", "image": "illus/brush.svg", "body": "青花是“釉下彩”：在素坯上用钴料绘画，再罩透明釉、高温一次烧成。钴料在釉下发色，蓝白分明、不易褪色。", "sourceRef": "中国陶瓷通识" },
+    { "id": "c2", "title": "分水与发色", "theme": "工艺", "image": "illus/shuifen.svg", "body": "钴料浓淡靠“分水”控制：同一支笔蘸不同浓淡的料，画出深浅层次。料过浓会烧出铁锈斑、发黑；过淡则层次不足。", "sourceRef": "景德镇青花技法" },
+    { "id": "c3", "title": "这件盘", "theme": "收藏", "image": "plate-photo.jpg", "body": "本案例参照的青花凤凰牡丹盘藏于克利夫兰艺术博物馆（1954.579），约为明晚期（1550–1610）。", "sourceRef": "Cleveland Museum of Art 1954.579" },
+    { "id": "c4", "title": "盘的分层装饰", "theme": "形制", "image": "illus/layers.svg", "body": "青花盘讲究主次：盘心画主题纹，内壁画缠枝辅助纹，口沿画细边饰收口，底足素面或书款。", "sourceRef": "青花瓷装饰布局" },
+    { "id": "c5", "title": "景德镇与青花", "theme": "历史", "image": "illus/kiln.svg", "body": "元代以后景德镇成为青花瓷中心；明清青花大量行销海内外，是海上贸易的重要商品。", "sourceRef": "景德镇窑业史" },
+    { "id": "c6", "title": "为何蓝白", "theme": "工艺", "image": "illus/bluewhite.svg", "body": "白瓷胎 + 透明釉衬出钴蓝，形成“白地青花”。蓝白对比让纹饰清晰，也便于批量生产与远销。", "sourceRef": "青花瓷工艺" }
+  ],
+  "quiz": [
+    { "id": "q1", "q": "青花属于哪种彩绘工艺？", "type": "single", "topic": "工艺", "options": [ { "id": "a", "label": "釉下彩（钴料绘于釉下）" }, { "id": "b", "label": "釉上彩" }, { "id": "c", "label": "贴花" } ], "correct": "a", "explain": "青花是釉下彩：钴料画在素坯上，罩釉后高温烧成。" },
+    { "id": "q2", "q": "青花的蓝色主要来自哪种原料？", "type": "single", "topic": "工艺", "options": [ { "id": "a", "label": "钴料" }, { "id": "b", "label": "铜料" }, { "id": "c", "label": "铁料" } ], "correct": "a", "explain": "青花发色来自钴料，浓淡由分水控制。" },
+    { "id": "q3", "q": "青花盘口沿通常画什么？", "type": "single", "topic": "形制", "options": [ { "id": "a", "label": "细边饰（回纹/弦纹）" }, { "id": "b", "label": "大面积主纹" }, { "id": "c", "label": "什么都不画" } ], "correct": "a", "explain": "口沿用细边饰收口；主纹在盘心，主次分明。" },
+    { "id": "q4", "q": "钴料过浓容易出现什么？", "type": "single", "topic": "工艺", "options": [ { "id": "a", "label": "铁锈斑、发黑" }, { "id": "b", "label": "颜色更白" }, { "id": "c", "label": "釉面更亮" } ], "correct": "a", "explain": "料过浓易烧出铁锈斑、发色发黑。" },
+    { "id": "q5", "q": "青花瓷的重要产地是？", "type": "single", "topic": "历史", "options": [ { "id": "a", "label": "景德镇" }, { "id": "b", "label": "洛阳" }, { "id": "c", "label": "长安" } ], "correct": "a", "explain": "元代以后景德镇成为青花瓷中心。" },
+    { "id": "q6", "q": "本案例的青花凤凰牡丹盘属于哪个时期？", "type": "single", "topic": "收藏", "options": [ { "id": "a", "label": "明晚期（约1550–1610）" }, { "id": "b", "label": "唐" }, { "id": "c", "label": "汉" } ], "correct": "a", "explain": "克利夫兰藏 1954.579 约为明晚期。" }
+  ]
+}
