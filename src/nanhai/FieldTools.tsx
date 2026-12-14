@@ -14,6 +14,8 @@ import {
   sketchPoint,
   sweptCells,
   tapeSite,
+  traceMarkers,
+  traceSegment,
   tray,
   wallPoint,
   xyz,
@@ -231,8 +233,9 @@ export function Surface({
 }) {
   const ref = useRef<SVGSVGElement>(null),
     stroke = useRef<{ id: number; points: UV[] } | null>(null)
+  const markers = mode === 'trace' ? traceMarkers(work) : []
   const [draft, setDraft] = useState<UV[]>([]),
-    [keyCursor, setKeyCursor] = useState<UV>({ u: 0.5, v: 0.5 })
+    [keyCursor, setKeyCursor] = useState<UV>(markers[0] ?? { u: 0.5, v: 0.5 })
   const startKey = useRef<UV | null>(null)
   const section = ['trace', 'sample', 'label'].includes(mode)
   const s = tapeSite(work)
@@ -288,8 +291,14 @@ export function Surface({
       const cells = sweptCells(points)
       const fresh = cells.filter((c) => c < 32 && !work.cells.includes(c))
       if (send({ op: 'brush', cells }) && fresh.length) onDisturb(Math.min(0.36, fresh.length * 0.065))
-    } else if (mode === 'trace') send({ op: 'trace', line: { points, uncertain } })
-    else if (mode === 'sample') send({ op: 'sample', point: q, layer })
+    } else if (mode === 'trace') {
+      const segment = uncertain ? points : traceSegment(work, points)
+      if (!segment.length && points.length > 1) {
+        issue('这一笔没有沿着层界。请从一个金点出发，顺着下层砂粒的上缘横向描到另一个金点。')
+        return
+      }
+      send({ op: 'trace', line: { points: segment, uncertain } })
+    } else if (mode === 'sample') send({ op: 'sample', point: q, layer })
     else send({ op: 'label', point: q, label })
   }
   function end(cancel = false) {
@@ -348,6 +357,7 @@ export function Surface({
           e.preventDefault()
           e.currentTarget.focus({ preventScroll: true })
           e.currentTarget.setPointerCapture(e.pointerId)
+          startKey.current = null
           stroke.current = { id: e.pointerId, points: [q] }
           setDraft([q])
         }}
@@ -359,7 +369,10 @@ export function Surface({
             end()
             return
           }
-          if (old.points.length >= 250) return
+          if (old.points.length >= 250) {
+            if (mode !== 'trace') return
+            old.points = old.points.filter((_, i) => i % 2 === 0)
+          }
           old.points.push(q)
           setDraft([...old.points])
           if (mode === 'tape') onSlide(Math.round((minZ + q.u * (maxZ - minZ)) * 10) / 10)
@@ -368,7 +381,12 @@ export function Surface({
             onBrush(sweptCells(old.points).filter((c) => c < 32))
         }}
         onPointerUp={(e) => {
-          if (stroke.current?.id === e.pointerId) end()
+          if (stroke.current?.id !== e.pointerId) return
+          if (mode === 'trace') {
+            const q = read(e)
+            if (q && inUnit(q)) stroke.current.points.push(q)
+          }
+          end()
         }}
         onPointerCancel={() => end(true)}
         onLostPointerCapture={() => end()}
@@ -386,11 +404,13 @@ export function Surface({
             } else {
               apply(startKey.current ? [startKey.current, q] : [q])
               startKey.current = null
+              setDraft([])
             }
           } else return
           e.preventDefault()
           e.stopPropagation()
           setKeyCursor(q)
+          if (startKey.current) setDraft([startKey.current, q])
         }}
       />
       {mode === 'brush' && brushGap !== undefined && (
@@ -408,12 +428,25 @@ export function Surface({
           <polyline
             key={i}
             points={projected(l.points)}
-            className="nh-drawn-line"
-            strokeDasharray={l.uncertain ? '4 6' : undefined}
+            className={'nh-drawn-line' + (l.uncertain ? ' uncertain' : '')}
           />
         ))}
       {section && work.tubes.map((t, i) => pointMark(t.point, '#edc98c', 'hole' + i))}
-      {draft.length > 0 && <polyline points={projected(draft)} className="nh-drawn-line" />}
+      {draft.length > 0 && (
+        <polyline
+          points={projected(draft)}
+          className={'nh-drawn-line' + (mode === 'trace' && uncertain ? ' uncertain' : '')}
+        />
+      )}
+      {markers.map((q, i) => {
+        const t = screen(q)
+        return t && (
+          <g key={i} className="nh-trace-mark" transform={`translate(${xy(t)}) scale(${1 / aspect} 1)`}>
+            <circle r="8" />
+            <circle r="2" />
+          </g>
+        )
+      })}
       <g className="nh-key-cursor">{pointMark(keyCursor, '#fff5bc', 'key')}</g>
     </svg>
   )

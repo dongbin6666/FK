@@ -12,7 +12,7 @@ import {
 
 import { face, fog, seeded, type Color, type Face, type Tape, type Vec } from './diveMesh'
 import { instruments, staticEquipment, tapeFaces } from './instruments'
-import { visibleBaseline, type Work } from './fieldwork'
+import { ropeFoot, visibleBaseline, type Work } from './fieldwork'
 import { lineEnds } from './baseline'
 const contacts: Array<[number, number, number, number]> = []
 function pebble(
@@ -159,8 +159,8 @@ function createSite() {
     const k = rand() * 34
     pebble(mesh, x, z, radius, radius * 0.38, [96 + k, 99 + k, 77 + k], rand)
   }
-  pebble(mesh, -0.12, 0, 0.1, 0.14, [90, 95, 78], rand)
-  verticalRope(mesh, -0.12, 0)
+  pebble(mesh, ropeFoot.east, ropeFoot.north, 0.1, 0.14, [90, 95, 78], rand)
+  verticalRope(mesh, ropeFoot.east, ropeFoot.north)
   for (const s of water.sites) {
     if (s.id === 'timber') wood(mesh, bodyCentre(s), rand)
     else {
@@ -409,7 +409,10 @@ export function softwareRenderer(canvas: HTMLCanvasElement) {
       ctx.beginPath()
       points.forEach((v, i) => (i === 0 ? ctx.moveTo(v.x, v.y) : ctx.lineTo(v.x, v.y)))
       ctx.closePath()
+      // Let the textured seabed show through at the shallow edge of the sediment apron.
+      if (f.vertexNormals) ctx.globalAlpha = clamp(cy / 0.035, 0, 1)
       ctx.fill()
+      if (f.vertexNormals) ctx.globalAlpha = 1
       if (f.timber && d < vis * 1.55) timberGrain(ctx, grainMap, f, points, t * (p.lamp ? 0.92 : 0.26))
     }
     for (const [end, label] of lineEnds(visibleBaseline(work))) {

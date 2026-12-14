@@ -26,6 +26,7 @@ function station(id: string, name: string, east: number, height: number, north: 
 export const pin = { ...water.fieldwork.pin, id: 'pin', code: '', name: '钢钎入木处' }
 export const pinTip: WorldPoint = [1.29, 0.45, 1.78]
 export const loose = { ...water.fieldwork.loose, id: 'loose', code: '', name: '散落瓷片' }
+export const ropeFoot: BedPoint = { east: -0.12, north: 0 }
 export const basket = station('basket', '绳边回收篮', -0.52, 0.25, 0.09)
 export const farEnd = station('far', '黄尺末端', 0, 0.17, 4)
 export const farBreak = station('other', '另一处断边', -0.935, 0.115, 3.44)
@@ -92,7 +93,7 @@ export function placementIssue(tool: Placement, point: BedPoint, w: Work, pose: 
   }
   if (tool === 'zero') {
     if (Math.hypot(point.east / 0.38, point.north / 0.45) > 1) return '在导向绳脚旁的虚线圈内另选一处泥面。'
-    if (bedDistance(point, { east: -0.12, north: 0 }) < 0.085)
+    if (bedDistance(point, ropeFoot) < 0.085)
       return '零端压在导向绳脚上，往旁边的泥面挪一点。'
   }
   if (tool === 'orient') {
@@ -148,7 +149,9 @@ export const bedPoint = ({ u, v }: UV): WorldPoint => [
   patch.front + v * (patch.back - patch.front),
 ]
 export const boundary = (u: number) => 0.48 + 0.09 * Math.sin(u * 6.5)
-export const grainEvidence = ['上层细泥均匀，下层可见砂粒', '砂粒沿接触面连续出现'] as const
+export const sectionEvidence = '上层细泥均匀，下层可见砂粒'
+// Earlier journals also allowed the diver to record the second observation.
+export const grainEvidence = [sectionEvidence, '砂粒沿接触面连续出现'] as const
 export const cellAt = (p: UV) => Math.min(4, Math.floor(p.v * 5)) * 8 + Math.min(7, Math.floor(p.u * 8))
 export function sweptCells(points: UV[]) {
   const cells = new Set<number>()
@@ -178,7 +181,89 @@ export function gapInstruction(cell: number) {
     ? '瓷沿' + side + '还有浮泥。沿弧线轻扫圈出的一小段。'
     : '瓷沿' + side + '靠北侧泥壁的壁脚还有浮泥。贴着泥壁轻扫圈内泥面，保留壁面。'
 }
-const exposed = (w: Work, u: number) => w.cells.includes(24 + Math.min(7, Math.floor(u * 8)))
+const exposed = (w: Work, u: number) =>
+  w.cells.includes((patch.rows - 2) * patch.cols + Math.min(patch.cols - 1, Math.floor(u * patch.cols)))
+// The far end of the section is indistinct. Keep the same visibility and span rules as earlier dives.
+const traceLimit = 0.88
+const minTraceSpan = 0.22
+const wallWidthCm = (patch.right - patch.left) * 100
+export const minTraceCm = Math.round(minTraceSpan * wallWidthCm * 10) / 10
+export function traceProgress(lines: Line[]) {
+  let left = 1,
+    right = 0,
+    dashed = 0
+  for (const line of lines) {
+    if (line.uncertain) {
+      dashed++
+      continue
+    }
+    for (const q of line.points) {
+      left = Math.min(left, q.u)
+      right = Math.max(right, q.u)
+    }
+  }
+  const span = Math.max(0, right - left)
+  return {
+    dashed,
+    cm: Math.floor(span * wallWidthCm * 10 + 1e-8) / 10,
+    ready: span + 1e-10 >= minTraceSpan,
+  }
+}
+export function traceMarkers(w: Work): UV[] {
+  // Place both markers inside the same continuous, cleared stretch of the north wall.
+  let start = 0,
+    left = 0,
+    right = 0
+  for (let i = 0; i < patch.cols; i++) {
+    const end = Math.min((i + 1) / patch.cols, traceLimit)
+    if (!exposed(w, (i + 0.5) / patch.cols)) start = end
+    else if (end - start > right - left) {
+      left = start
+      right = end
+    }
+  }
+  const offset = Math.min(0.17, (right - left) / 2 - 0.03)
+  if (offset * 2 < minTraceSpan) return []
+  // Leave room for the end of the rim in front of the left side of the wall.
+  const middle = clamp(0.54, left + offset + 0.03, right - offset - 0.03)
+  return [middle - offset, middle + offset].map((u) => ({ u, v: boundary(u) }))
+}
+const onContact = (q: UV) => q.u <= traceLimit && Math.abs(q.v - boundary(q.u)) <= 0.18
+// Sample between sparse pointer events too. Keep one continuous observed stretch, never bridge a gap.
+export function traceSegment(w: Work, points: UV[]) {
+  let best: UV[] = [],
+    run: UV[] = []
+  let low = 1,
+    high = 0,
+    bestSpan = 0
+  function finish() {
+    if (high - low > bestSpan) {
+      best = run
+      bestSpan = high - low
+    }
+    run = []
+    low = 1
+    high = 0
+  }
+  points.forEach((b, i) => {
+    const a = points[i - 1] ?? b
+    const n = Math.max(1, Math.ceil(Math.hypot(b.u - a.u, b.v - a.v) * 48))
+    for (let j = 1; j <= n; j++) {
+      const q = j === n ? b : { u: a.u + (b.u - a.u) * j / n, v: a.v + (b.v - a.v) * j / n }
+      if (!exposed(w, q.u) || !onContact(q)) {
+        if (run.length) finish()
+        continue
+      }
+      low = Math.min(low, q.u)
+      high = Math.max(high, q.u)
+      run.push(q)
+    }
+  })
+  finish()
+  if (best.length > 256)
+    best = Array.from({ length: 256 }, (_, i) => best[Math.round(i * (best.length - 1) / 255)])
+  return best
+}
 export const inUnit = (p: UV) => !!p && [p.u, p.v].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
 export const tenth = (n: number) => Math.round(n * 10) / 10
 export const project = (p: Pose, point: WorldPoint, aspect: number): UV | null => {
@@ -456,7 +541,7 @@ export function targetFor(step: Step, w: Work): Station {
 export function traceIssue(p: Pose) {
   if (behindSection(p)) return faceSection
   if (!p.lamp) return '点「侧光」打开潜水灯，照亮泥壁。'
-  if (!p.sideLight) return '把灯移到侧面，找出砂粒开始连续出现的位置。'
+  if (!p.sideLight) return '点视野下方的「侧光」，看泥壁上哪一段开始连续出现砂粒。'
   if (p.silt > 0.46) return '刚拨起的浮泥遮住了颗粒，悬停等它沉降。'
   return ''
 }
@@ -517,6 +602,7 @@ type Edit =
   | { op: 'brush'; cells: number[] }
   | { op: 'stop' }
   | { op: 'trace'; line: Line }
+  | { op: 'undoTrace' }
   | { op: 'observe'; evidence: string }
   | { op: 'sample'; point: UV; layer: Layer }
   | { op: 'label'; point: UV; label: string }
@@ -552,6 +638,7 @@ function actionStep(a: Edit, w: Work): Step | null {
     case 'brush':
     case 'stop':
       return 'clean'
+    case 'undoTrace':
     case 'observe':
       return 'trace'
     case 'slide':
@@ -724,21 +811,26 @@ export function applyWork(w: Work, old: DiveLog, a: WorkAction): { work: Work; h
     if (cells.length > w.cells.length) return save({ cells })
     return fail(a.cells.some((c) => c >= 32) ? '北边这一条原状泥壁留作对照。' : '这一笔经过的泥面已经清过了。沿瓷沿或壁脚找仍被浮泥覆盖的一段。')
   }
+  if (a.op === 'undoTrace')
+    return w.trace.length ? save({ trace: w.trace.slice(0, -1) }) : stale()
   if (a.op === 'trace' || a.op === 'observe') {
     if (step !== 'trace' || !near) return stale()
     const issue = traceIssue(p)
     if (issue) return fail(issue)
     if (a.op === 'trace') {
-      if (!validLine(a.line) || w.trace.length >= 48) return fail('沿看清的接触面描一小段。')
+      if (w.trace.length >= 48) return fail('已画满 48 笔。点「撤回一笔」腾出位置，再补画实线。')
+      if (!validLine(a.line)) return fail('这一笔太短。按住一个金点，沿砂粒上缘向另一个金点拖动。')
       if (!a.line.uncertain && a.line.points.some((q) => !exposed(w, q.u)))
-        return fail('这段还被泥遮着，沿已清出的部分描线，或用虚线留下疑问。')
-      if (!a.line.uncertain && a.line.points.some((q) => Math.abs(q.v - boundary(q.u)) > 0.18 || q.u > 0.88))
-        return fail('顺着颗粒改变的位置描线，看不清的右端可用虚线。')
+        return fail('这段仍被浮泥遮住。两枚金点之间已经清开，在那里沿砂粒上缘画实线。')
+      if (!a.line.uncertain && a.line.points.some((q) => !onContact(q)))
+        return fail('这一笔偏离了层界。找两枚金点之间细泥和砂粒交接的弧线，沿它横着描。')
       return save({ trace: [...w.trace, a.line] })
     }
-    const xs = w.trace.filter((l) => !l.uncertain).flatMap((l) => l.points.map((q) => q.u))
-    if (Math.max(...xs) - Math.min(...xs) < 0.22 || !xs.length)
-      return fail('先沿看清的泥层接触面描一段实线。')
+    const progress = traceProgress(w.trace)
+    if (!progress.ready)
+      return fail(progress.dashed && !progress.cm
+        ? '虚线只标记待查处。选「实线 · 可见」，沿两枚金点之间的层界横着描。'
+        : '实线横跨 ' + progress.cm + ' cm，沿砂粒上缘补到 ' + minTraceCm + ' cm 即可。')
     return grainEvidence.some((s) => s === a.evidence)
       ? save({ evidence: a.evidence })
       : fail('侧光会改变颜色，找一项颗粒或质地依据。')

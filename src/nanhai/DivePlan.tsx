@@ -1,28 +1,40 @@
-import { useLayoutEffect, useRef } from 'react'
-import { loose, pin, readingFor, type Work } from './fieldwork'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { loose, pin, readingFor, ropeFoot, type Work } from './fieldwork'
 import { water, type DiveLog, type Pose, type SiteId } from './dive'
 import { fromLine, lineEnds } from './baseline'
 
 // Both the slate and the archive use the same local, orthographic plan in metres.
 export function DivePlan({ log, pose, work }: { log: DiveLog; pose?: Pose; work: Work }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const live = !!pose
+  const [height, setHeight] = useState(264)
+  useLayoutEffect(() => {
+    if (!live) return
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      if (contentRect.width && contentRect.height)
+        setHeight(Math.round((540 * contentRect.height) / contentRect.width))
+    })
+    observer.observe(canvas.current!)
+    return () => observer.disconnect()
+  }, [live])
   useLayoutEffect(() => {
     const c = canvas.current!,
       ctx = c.getContext('2d')!
     const w = 540,
-      h = 264
+      h = height
     c.width = w
     c.height = h
     ctx.fillStyle = '#dce3d6'
     ctx.fillRect(0, 0, w, h)
     // North runs to the right on this landscape field slate, east runs down.
-    const scale = 58,
-      px = (z: number) => 116 + z * scale,
-      py = (x: number) => 123 + x * scale
+    // Fit the entire swimming area, including the marker at the outer limits.
+    const scale = pose ? Math.min((w - 36) / 7.5, (h - 36) / 5) : 58,
+      px = (z: number) => w / 2 + (z - 1.75) * scale,
+      py = (x: number) => h / 2 + x * scale
     ctx.lineWidth = 1
     ctx.strokeStyle = '#647b6733'
     ctx.beginPath()
-    for (let n = -5; n < 10; n++) {
+    for (let n = -16; n <= 20; n++) {
       ctx.moveTo(px(n / 2), 0)
       ctx.lineTo(px(n / 2), h)
       ctx.moveTo(0, py(n / 2))
@@ -30,11 +42,21 @@ export function DivePlan({ log, pose, work }: { log: DiveLog; pose?: Pose; work:
     }
     ctx.stroke()
     ctx.textBaseline = 'middle'
-    ctx.font = '17px monospace'
+    ctx.font = '19px "Microsoft YaHei", sans-serif'
     ctx.fillStyle = '#334e43'
     ctx.strokeStyle = '#526b59'
     ctx.lineWidth = 2
     const line = work.baseline
+    if (pose && !line) {
+      const x = px(ropeFoot.north),
+        y = py(ropeFoot.east)
+      ctx.fillStyle = '#91632d'
+      ctx.beginPath()
+      ctx.arc(x, y, 6, 0, 2 * Math.PI)
+      ctx.fill()
+      ctx.fillText('导向绳', x + 12, y)
+      ctx.fillStyle = '#334e43'
+    }
     if (line?.b) {
       ctx.beginPath()
       ctx.moveTo(px(line.a.north), py(line.a.east))
@@ -43,7 +65,7 @@ export function DivePlan({ log, pose, work }: { log: DiveLog; pose?: Pose; work:
     }
     for (const [p, label] of lineEnds(line)) {
       ctx.fillRect(px(p.north) - 4, py(p.east) - 4, 8, 8)
-      ctx.fillText(label, px(p.north) - 5, py(p.east) - 17)
+      ctx.fillText(label, px(p.north) + (p === line?.b ? 10 : -40), py(p.east) + (p === line?.b ? 20 : -20))
     }
     for (const s of water.sites) {
       const reading = readingFor(work, log, s.id as SiteId)
@@ -72,7 +94,7 @@ export function DivePlan({ log, pose, work }: { log: DiveLog; pose?: Pose; work:
       if (!seen) continue
       ctx.fillStyle = '#416455'
       ctx.fillRect(px(point.north) - 3, py(point.east) - 3, 6, 6)
-      ctx.fillText(name, px(point.north) + 8, py(point.east))
+      ctx.fillText(name, px(point.north) + 8, py(point.east) + (point === pin ? 10 : -10))
     }
     if (pose) {
       const x = px(pose.z),
@@ -80,24 +102,33 @@ export function DivePlan({ log, pose, work }: { log: DiveLog; pose?: Pose; work:
       ctx.save()
       ctx.translate(x, y)
       ctx.rotate(pose.yaw)
-      ctx.fillStyle = '#134e52'
+      ctx.fillStyle = '#14575226'
       ctx.beginPath()
-      ctx.moveTo(12, 0)
-      ctx.lineTo(-7, 6)
-      ctx.lineTo(-4, 0)
-      ctx.lineTo(-7, -6)
+      ctx.moveTo(0, 0)
+      ctx.arc(0, 0, 52, -0.55, 0.55)
       ctx.closePath()
+      ctx.fill()
+      ctx.fillStyle = '#145752'
+      ctx.strokeStyle = '#f3f5e5'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.moveTo(15, 0)
+      ctx.lineTo(-11, 10)
+      ctx.lineTo(-6, 0)
+      ctx.lineTo(-11, -10)
+      ctx.closePath()
+      ctx.stroke()
       ctx.fill()
       ctx.restore()
     }
     ctx.fillStyle = '#435d4e'
-    ctx.font = '16px monospace'
-    ctx.fillText('N →', w - 72, 30)
+    ctx.font = 'bold 19px monospace'
+    ctx.fillText('N →', w - 68, 30)
     ctx.fillRect(18, h - 28, scale, 2)
     ctx.fillRect(18, h - 34, 2, 8)
     ctx.fillRect(18 + scale, h - 34, 2, 8)
     ctx.fillText('1 m', 23, h - 44)
-  }, [log, pose, work])
+  }, [height, log, pose, work])
   return (
     <canvas
       ref={canvas}

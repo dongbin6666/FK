@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { Icon } from '../icons'
 import { degrees, type DiveLog } from './dive'
 import { bearingOf, lineLength } from './baseline'
@@ -24,59 +24,19 @@ export function saveChoice(selection: Selection) {
   }
 }
 
-// The location is a landmark the diver can see. The brief describes what the diver will actually do there.
-export const taskNotes: Record<TaskId, { spot: string; brief: string; result: string }> = {
-  base: {
-    spot: '导向绳脚至北侧净空带',
-    brief: '在绳脚旁选零点，游向北侧放尺，把四米端固定在净空泥面。',
-    result: '两端的位置和尺身朝向将记入测绘图。',
-  },
-  wood: {
-    spot: '绳脚以北 · 黄尺东侧的断木',
-    brief: '一端搭住断口，另一端沿黄尺移动，找到尺带最短的位置。',
-    result: '登记沿尺里程、断木在哪一侧，以及断口到黄尺的垂距。',
-  },
-  steel: {
-    spot: '断木外侧 · 左舷船板',
-    brief: '游近斜插在木板里的钢钎，点杆身或入木处，用侧光看清接触点。',
-    result: '在测绘图上标出钢钎接触船板的位置。此项选做。',
-  },
-  finds: {
-    spot: '净空带西侧 · 弧形瓷沿旁',
-    brief: '给半埋瓷沿的断口搭尺，再指出附近已经松脱的小片。两处都要登记。',
-    result: '测绘图分别记录留在泥里的瓷沿和准备托取的散片。',
-  },
-  original: {
-    spot: '瓷沿与散片旁的原状泥面',
-    brief: '选点摆方格框和黑白比例尺，把泥面、瓷沿和散片一起拍下或画出。',
-    result: '收录一份清理前的带尺照片或方格草图。',
-  },
-  section: {
-    spot: '方格内 · 北边保留的泥壁',
-    brief: '从边缘轻拨浮泥，露出连续交界就停手。侧照泥壁、描层界，再复拍或补画。',
-    result: '留下清理范围、层界依据和取样之前的剖面记录。',
-  },
-  samples: {
-    spot: '泥壁正面 · 从比例尺一侧靠近',
-    brief: '在所选泥层内部取一管泥，给管签写明出处，再在图上点回采样孔。',
-    result: '管签、层位与取样深度逐一对应。一管即可交接。',
-  },
-  measure: {
-    spot: '黄尺四米端与瓷沿断口之间',
-    brief: '换到黄尺末端起算，重新选断口搭尺，把换算结果与初测对照。',
-    result: '每次复测的断端、读数和偏差都会留在案卷。',
-  },
-  recover: {
-    spot: '方格旁 · 已登记的散落瓷片',
-    brief: '对照原状影像核实散片，把承托盘送到片下，平托装入带签容器。',
-    result: '容器签与散片原位对应，手板记录它已经托起还是已经封装。',
-  },
-  basket: {
-    spot: '导向绳脚 · 回收篮旁',
-    brief: '带容器和已标识的样管回到篮旁，示意收篮，再记下已确认与待查的事。',
-    result: '留下样品、文物的水下交接记录和两条交接手记。',
-  },
+const taskBriefs: Record<TaskId, string> = {
+  base: '在绳脚固定零端，向北放出四米黄尺。',
+  wood: '给断木搭尺，沿黄尺找到尺带最短处。',
+  steel: '侧照左舷船板，标出钢钎入木的位置。',
+  finds: '量瓷沿，再标出散片，两处都要登记。',
+  original: '摆好方格框和比例尺，拍照或画草图。',
+  section: '轻拨浮泥，描出层界，再复拍或补画。',
+  samples: '在层内取泥，核对管签并标出取样孔。',
+  measure: '从四米端重新量到同一处瓷沿断口。',
+  recover: '对照原状，连盘托起散片并单独装签。',
+  basket: '送样管和容器入篮，收篮后写交接手记。',
 }
+
 export function taskEvidence(id: TaskId, w: Work, old: DiveLog): string {
   const r = (site: 'timber' | 'rim') => {
     const m = readingFor(w, old, site)
@@ -163,26 +123,31 @@ export function taskEvidence(id: TaskId, w: Work, old: DiveLog): string {
         }[w.recovery]
       break
     case 'basket':
-      if (w.handover) return '交接手记已收录。你确认了「' + w.handover.known + '」'
+      if (w.handover) return '回收篮已离底，交接手记已收录。'
       if (w.recovery === 'sent') return '回收篮已离底，等候交接手记。'
       if (w.recovery === 'inBasket') return '样管和文物已入篮。'
       break
   }
-  return taskNotes[id].result
+  return ''
 }
 
 export function DiveChecklist({
   work,
   log,
   current,
+  open,
+  setOpen,
   onPick,
+  children,
 }: {
   work: Work
   log: DiveLog
   current: (typeof tasks)[number]
+  open: boolean
+  setOpen: (open: boolean) => void
   onPick: (id: TaskId) => void
+  children: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
   const listId = useId()
   const toggle = useRef<HTMLButtonElement>(null)
   const completed = tasks.filter((t) => !taskStep(t.id, work, log))
@@ -205,10 +170,7 @@ export function DiveChecklist({
       }}
     >
       <header className="nh-check-heading">
-        <div>
-          <small>潜水手板</small>
-          <h2>{current.name}</h2>
-        </div>
+        <span><Icon name="book" size={18} />潜水手板</span>
         <button
           type="button"
           ref={toggle}
@@ -217,11 +179,12 @@ export function DiveChecklist({
           className="nh-check-toggle"
           onClick={() => setOpen(!open)}
         >
-          任务清单{completed.includes(current) && !work.handover ? ' · 另选任务' : ''} <Icon name="down" size={15} />
+          任务清单{completed.includes(current) && !work.handover ? ' · 另选任务' : ''}
           <small>主项 {completed.filter((t) => t.id !== 'steel').length} / {tasks.length - 1}</small>
+          <Icon name="down" size={15} />
         </button>
       </header>
-      {open && <p className="nh-task-scroll-hint">滚动查看全部 {tasks.length} 项任务</p>}
+      {children}
       <ul id={listId} hidden={!open} aria-label="本潜任务" className="nh-checklist">
         {tasks.map((t) => (
           <li key={t.id}>
@@ -235,8 +198,8 @@ export function DiveChecklist({
               }}
             >
               <span className="nh-choice-name">{t.name}</span>
-              <small>{completed.includes(t) ? '已完成' : t.id === 'steel' ? '选记' : '待完成'}</small>
-              <span className="nh-choice-brief">{taskNotes[t.id].brief}</span>
+              <small>{completed.includes(t) ? '已完成' : t.id === 'steel' ? '选做' : '待完成'}</small>
+              <span className="nh-choice-brief">{taskBriefs[t.id]}</span>
             </button>
           </li>
         ))}

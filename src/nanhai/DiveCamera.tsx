@@ -84,14 +84,14 @@ export const DiveCamera = forwardRef<DiveControls, Props>(function DiveCamera(pr
     const p = pose.current
     change({ ...p, yaw: wrap(p.yaw + dx * 0.005), pitch: clamp(p.pitch - dy * 0.005, -1.49, 0.5) })
   }
-  function endLook(e: ReactPointer<HTMLCanvasElement>, tapped = false) {
+  function endLook(e: ReactPointer<HTMLDivElement>, tapped = false) {
     const start = drag.current
     if (!start || start.id !== e.pointerId) return
     drag.current = null
-    if (tapped && !start.moved) {
+    if (tapped && !start.moved && e.target === canvas.current) {
       const dx = e.clientX - start.startX,
         dy = e.clientY - start.startY
-      const r = e.currentTarget.getBoundingClientRect()
+      const r = canvas.current!.getBoundingClientRect()
       const used =
         Math.hypot(dx, dy) <= 6 &&
         propsRef.current.onTap(
@@ -334,7 +334,45 @@ export const DiveCamera = forwardRef<DiveControls, Props>(function DiveCamera(pr
     )
   }
   return (
-    <div className="nh-dive-view">
+    <div
+      className="nh-dive-view"
+      onPointerDown={(e) => {
+        if (drag.current || e.button !== 0) return
+        const c = canvas.current!
+        if (e.target === c) {
+          c.focus({ preventScroll: true })
+          c.setPointerCapture(e.pointerId)
+        } else if (e.pointerType !== 'touch' || !(e.target as Element).closest('.nh-handle')) return
+        drag.current = {
+          id: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+        }
+      }}
+      onPointerMove={(e) => {
+        const old = drag.current
+        if (!old || old.id !== e.pointerId) return
+        if (!old.moved) {
+          // A finger near a marker can hit its touch target. Keep taps on the
+          // marker, but transfer a swipe to the camera before the finger lifts.
+          const onMarker = e.target !== canvas.current
+          if (Math.hypot(e.clientX - old.startX, e.clientY - old.startY) <= (onMarker ? 9 : 6)) return
+          old.moved = true
+          if (onMarker) canvas.current!.setPointerCapture(e.pointerId)
+        }
+        lookBy(e.clientX - old.x, e.clientY - old.y)
+        old.x = e.clientX
+        old.y = e.clientY
+      }}
+      onPointerUp={(e) => endLook(e, true)}
+      onLostPointerCapture={(e) => {
+        if (e.target === canvas.current) endLook(e)
+      }}
+      onPointerCancel={endLook}
+    >
       <canvas
         className="nh-dive-canvas"
         ref={canvas}
@@ -342,33 +380,6 @@ export const DiveCamera = forwardRef<DiveControls, Props>(function DiveCamera(pr
         aria-label="第一人称水下视野"
         aria-describedby="dive-keys"
         onBlur={() => held.current.clear()}
-        onPointerDown={(e) => {
-          if (drag.current || e.button !== 0) return
-          e.currentTarget.focus({ preventScroll: true })
-          e.currentTarget.setPointerCapture(e.pointerId)
-          drag.current = {
-            id: e.pointerId,
-            x: e.clientX,
-            y: e.clientY,
-            startX: e.clientX,
-            startY: e.clientY,
-            moved: false,
-          }
-        }}
-        onPointerMove={(e) => {
-          const old = drag.current
-          if (!old || old.id !== e.pointerId) return
-          if (!old.moved) {
-            if (Math.hypot(e.clientX - old.startX, e.clientY - old.startY) <= 6) return
-            old.moved = true
-          }
-          lookBy(e.clientX - old.x, e.clientY - old.y)
-          old.x = e.clientX
-          old.y = e.clientY
-        }}
-        onPointerUp={(e) => endLook(e, true)}
-        onLostPointerCapture={endLook}
-        onPointerCancel={endLook}
       />
       {props.children}
       <div className="nh-dive-pad" aria-label="游动控制">

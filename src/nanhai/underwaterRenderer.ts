@@ -33,6 +33,12 @@ uniform float lamp, rake, waterVis;
 varying vec3 pos, normal, colour;
 varying float mat;
 float noiseAt(vec2 uv){return texture2D(noiseMap,uv).r;}
+float soilGrain(vec2 plane){
+  vec2 uv=plane*vec2(0.77,0.92)+vec2(0.14,0.57);
+  float a=texture2D(mudMap,uv).g;
+  float b=texture2D(mudMap,mat2(.71,.71,-.71,.71)*uv*1.96).g;
+  return a*.68+b*.32-.44;
+}
 void main(){
   vec2 uv=pos.xz;
   vec2 frag=(gl_FragCoord.xy-viewport*0.5)/viewport.y;
@@ -77,10 +83,15 @@ void main(){
     vec2 grainUV=abs(N.z)>0.5?pos.xy:pos.xz;
     float g=noiseAt(grainUV*(mat>5.5?3.0:1.8));
     float m=noiseAt(grainUV*0.83);
-    vec2 soilUV=grainUV*vec2(0.77,0.92)+vec2(0.14,0.57);
-    float s=texture2D(mudMap,soilUV).g;
-    float s2=texture2D(mudMap,mat2(.71,.71,-.71,.71)*soilUV*1.96).g;
-    float grit=(s*.68+s2*.32)-.44;
+    float grit;
+    if(mat>4.5 && mat<5.5){
+      // Blend projections on curved banks, including the transition to the seabed.
+      vec3 w=N*N;
+      grit=dot(w,vec3(soilGrain(pos.yz),soilGrain(pos.xz),soilGrain(pos.xy)));
+      g=dot(w,vec3(noiseAt(pos.yz*1.8),noiseAt(pos.xz*1.8),noiseAt(pos.xy*1.8)));
+      m=noiseAt(pos.xz*0.83);
+      C=mix(vec3(132.,130.,103.)/255.,C,smoothstep(.0,.028,pos.y));
+    }else grit=soilGrain(grainUV);
     float ripple=sin(uv.y*41.0+uv.x*9.0+4.0*noiseAt(uv*0.027));
     C*=0.83+0.20*n+0.15*g+0.027*ripple+0.88*grit;
     N=normalize(N+vec3((m-0.5)*0.12+grit*.10,(fine-0.5)*0.07,(g-0.5)*0.15));
@@ -132,15 +143,17 @@ function pack(faces: Face[]) {
         ny = uz * vx - ux * vz,
         nz = ux * vy - uy * vx,
         len = Math.hypot(nx, ny, nz) || 1
-      for (const p of [a, b, c])
+      for (const index of [0, j, j + 1]) {
+        const n = f.vertexNormals?.[index]
         values.push(
-          ...p,
-          nx / len,
-          ny / len,
-          nz / len,
+          ...f.points[index],
+          n ? n[0] : nx / len,
+          n ? n[1] : ny / len,
+          n ? n[2] : nz / len,
           ...f.color.map((k) => k / 255),
           f.timber ? 1 : (f.material ?? 0),
         )
+      }
     }
   }
   return new Float32Array(values)

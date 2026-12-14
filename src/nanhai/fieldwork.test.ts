@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blankDive, entryPose, face, type Pose } from './dive'
 import { bedDistance, fromLine, onLine, referenceLine } from './baseline'
 import { reduce, replay } from './journal'
+import { instruments, staticEquipment } from './instruments'
 import {
   applyWork,
   at,
@@ -13,14 +14,20 @@ import {
   grainEvidence,
   intersect,
   newWork,
+  patch,
   project,
   pin,
   rim,
   sampleLabel,
+  sectionEvidence,
+  sectionZ,
   shotIssue,
   stepFor,
   taskStep,
   targetFor,
+  traceMarkers,
+  traceProgress,
+  traceSegment,
   wallPoint,
   type Operation,
   type Step,
@@ -208,6 +215,30 @@ describe('一潜的原位证据与交接', () => {
         }
       }
   })
+  it('清理前泥坡连到北壁顶，断口仍然露出，清泥只降低扫过的壁脚', () => {
+    const surface = (cells: number[]) =>
+      instruments({ ...prepared(), cells }, cameraPose, 0).filter((f) => f.vertexNormals)
+    const bed = surface([])
+    const back = staticEquipment().filter((f) => f.vertexNormals)
+    const centre = wallPoint({ u: 0.5, v: 0 })[0]
+    const profile = (faces: typeof bed, x: number) => faces
+      .flatMap((f) => f.points)
+      .filter((p) => Math.abs(p[0] - x) < 1e-6)
+    const edge = (faces: typeof bed, x: number) =>
+      profile(faces, x).find((p) => Math.abs(p[2] - sectionZ) < 1e-6)![1]
+    expect(edge(bed, centre)).toBeCloseTo(patch.top)
+    expect(edge(back, centre)).toBeCloseTo(patch.top)
+    const descent = profile(back, centre).map((p) => p[1])
+    expect(Math.min(...descent)).toBeCloseTo(0)
+    expect(descent.some((h) => h > 0.06 && h < 0.16)).toBe(true)
+    const atRim = bed.flatMap((f) => f.points)
+      .filter((p) => Math.hypot(p[0] - rim.east, p[2] - rim.north) < 0.018)
+    expect(atRim.length).toBeGreaterThan(0)
+    expect(Math.max(...atRim.map((p) => p[1]))).toBeLessThan(rim.height)
+    const cut = surface([19, 20, 21, 27, 28, 29])
+    expect(edge(cut, centre)).toBeLessThan(0.02)
+    expect(edge(cut, patch.left + 0.1)).toBeCloseTo(patch.top)
+  })
   it('旧影像不能填补清理前记录，保留的北壁不能清掉，先后记录不能补造', () => {
     const w = prepared()
     const early = {
@@ -236,6 +267,55 @@ describe('一潜的原位证据与交接', () => {
     expect(apply(stopped, { op: 'record', moment: 'before', method: 'sketch', aspect: 1.6 }).work).toBe(
       stopped,
     )
+  })
+  it('金点跟随实际清出的三格壁脚，横描可达标，未清的间隙不会被补成实线', () => {
+    for (const start of [17, 18, 19]) {
+      const w = { ...prepared(), cells: [start, start + 1, start + 2, start + 8, start + 9, start + 10] }
+      const marks = traceMarkers(w)
+      expect(marks).toHaveLength(2)
+      expect(marks[0].u).toBeGreaterThan((start - 16) / 8)
+      expect(marks[1].u).toBeLessThan((start - 13) / 8)
+      expect(marks.every((q) => q.v === boundary(q.u))).toBe(true)
+      const points = traceSegment(w, marks)
+      expect(traceProgress([{ points, uncertain: false }]).ready).toBe(true)
+    }
+    const w = { ...prepared(), cells: [17, 18, 19, 25, 26, 27, 29, 30] }
+    const across = traceSegment(w, [{ u: 0.01, v: 0.5 }, { u: 0.99, v: 0.5 }])
+    expect(across[0].u).toBeGreaterThanOrEqual(0.125)
+    expect(across.at(-1)!.u).toBeLessThan(0.5)
+    expect(traceProgress([{ points: across, uncertain: false }]).ready).toBe(true)
+    expect(traceSegment(w, [{ u: 0.1, v: 0.06 }, { u: 0.9, v: 0.05 }])).toEqual([])
+  })
+  it('区分待查虚线、短实线与达标实线，撤回后重算，收录仍要求侧光和颗粒依据', () => {
+    const w = {
+      ...prepared(), records: { before }, stopped: true, cells: [17, 18, 19, 25, 26, 27],
+    }
+    const observe = { op: 'observe' as const, evidence: sectionEvidence }
+    const points = traceMarkers(w)
+    const dashed = apply(w, { op: 'trace', line: { points, uncertain: true } }).work
+    expect(traceProgress(dashed.trace)).toEqual({ ready: false, cm: 0, dashed: 1 })
+    expect(apply(dashed, observe).hint).toContain('虚线')
+    const stroke = (from: number, to: number) => ({
+      op: 'trace' as const,
+      line: { points: [from, to].map((u) => ({ u, v: boundary(u) })), uncertain: false },
+    })
+    const short = apply(dashed, stroke(0.17, 0.25)).work
+    expect(traceProgress(short.trace)).toEqual({ ready: false, cm: 4.8, dashed: 1 })
+    expect(apply(short, observe).hint).toContain('13.2 cm')
+    const enough = apply(short, stroke(0.25, 0.39)).work
+    expect(traceProgress(enough.trace)).toEqual({ ready: true, cm: 13.2, dashed: 1 })
+    expect(apply(enough, { op: 'undoTrace' }).work).toEqual(short)
+    expect(apply(enough, observe, { ...cameraPose, sideLight: false, pitch: -0.8 }).work).toBe(enough)
+    expect(apply(enough, { op: 'observe', evidence: '只有颜色改变' }).hint).toContain('颗粒')
+    const previous = '砂粒沿接触面连续出现'
+    const legacy = apply(enough, { op: 'observe', evidence: previous }).work
+    expect(legacy.evidence).toBe(previous)
+    expect(stepFor(legacy, old)).toBe('after')
+    const recorded = apply(enough, observe).work
+    expect(recorded.evidence).toBe('上层细泥均匀，下层可见砂粒')
+    expect(recorded.trace).toEqual(enough.trace)
+    expect(stepFor(recorded, old)).toBe('after')
+    expect(apply(recorded, { op: 'undoTrace' }).work).toBe(recorded)
   })
   it('散泥、混层、被遮的剖面和错签不入样管，一支也能继续，另一层可以取对照', () => {
     const w: Work = {

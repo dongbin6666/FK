@@ -204,7 +204,14 @@ export function staticEquipment() {
     rod(out, [-0.148, y, -0.016], [-0.09, y + 0.044, 0.015], 0.026, cord, 4)
     rod(out, [-0.078, y + 0.034, 0.004], [-0.155, y + 0.071, -0.012], 0.021, cord, 4, 0.011)
   }
-  // The retained north wall. The two materials share a wavy geometric contact.
+  // The retained face stays in the plane used by tracing and sample depth measurements.
+  soilGrid(out, sectionZ, sectionZ + 0.64, 16, (x, z) => {
+    const back = z - sectionZ
+    const range = 0.52 + 0.055 * Math.sin(x * 13) + 0.036 * Math.cos(x * 21 + back * 8)
+    const crown = patch.top + smooth(back / 0.095) *
+      (0.016 + 0.012 * Math.sin(x * 16 + z * 10) + 0.007 * Math.cos(x * 28 - z * 23))
+    return crown * bankEdge(x, z, back / range)
+  })
   for (let i = 0; i < 24; i++) {
     const a = i / 24,
       b = (i + 1) / 24
@@ -229,19 +236,6 @@ export function staticEquipment() {
       ],
       sand,
       6,
-    )
-    const x = patch.left + a * (patch.right - patch.left),
-      x2 = patch.left + b * (patch.right - patch.left)
-    plate(
-      out,
-      [
-        [x, patch.top, sectionZ],
-        [x2, patch.top, sectionZ],
-        [x2, 0.009, patch.back + 0.31],
-        [x, 0.009, patch.back + 0.31],
-      ],
-      clay,
-      5,
     )
   }
   for (let i = 0; i < 110; i++) {
@@ -268,6 +262,59 @@ function smooth(t: number) {
   const u = Math.max(0, Math.min(1, t))
   return u * u * (3 - 2 * u)
 }
+// Both slopes meet at the retained section. The shoulders widen north of the loose sherd.
+function bankEdge(x: number, z: number, end: number) {
+  const outside = Math.max(0, patch.left - x, x - patch.right)
+  const spread = 0.15 + 0.18 * smooth((z - loose.north) / 0.23) + 0.02 * Math.sin(z * 24 + x * 8)
+  return 1 - smooth(Math.hypot(outside / spread, Math.max(0, end)))
+}
+function soilGrid(
+  out: Face[],
+  from: number,
+  to: number,
+  rows: number,
+  height: (x: number, z: number) => number,
+) {
+  // Align a vertex with each wall interval. Keep the outer apron coarser than the brush area.
+  const cols = patch.cols * 3, apron = 10
+  const grid = Array.from({ length: rows + 1 }, (_, r) => {
+    const z = mix(from, to, r / rows)
+    return Array.from({ length: cols + 2 * apron + 1 }, (_, i): Vec => {
+      const c = i - apron
+      const x = c < 0 ? patch.left + c * 0.036
+        : c > cols ? patch.right + (c - cols) * 0.036
+        : mix(patch.left, patch.right, c / cols)
+      return [x, height(x, z), z]
+    })
+  })
+  // Use the neighbouring heights for shared vertex normals so the light follows the curved bank.
+  const normals = grid.map((row, r) => row.map((point, c): Vec => {
+    const a = row[c - 1] ?? point, b = row[c + 1] ?? point
+    const front = grid[r - 1]?.[c] ?? point, back = grid[r + 1]?.[c] ?? point
+    const nx = (a[1] - b[1]) / (b[0] - a[0])
+    const nz = Math.abs(point[2] - sectionZ) < 1e-6 ? 0 : (front[1] - back[1]) / (back[2] - front[2])
+    const length = Math.hypot(nx, 1, nz)
+    return [nx / length, 1 / length, nz / length]
+  }))
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < grid[r].length - 1; c++) {
+      const quad = (g: Vec[][]) => [g[r][c], g[r + 1][c], g[r + 1][c + 1], g[r][c + 1]]
+      const points = quad(grid)
+      if (points.every((p) => p[1] === 0)) continue
+      const f = face(points, clay)
+      f.material = 5
+      const ns = quad(normals)
+      f.vertexNormals = ns
+      // The Canvas renderer lights each quad once, using the mean of the same normals.
+      const nx = ns.reduce((s, n) => s + n[0], 0)
+      const ny = ns.reduce((s, n) => s + n[1], 0)
+      const nz = ns.reduce((s, n) => s + n[2], 0)
+      const length = Math.hypot(nx, ny, nz)
+      f.normal = [nx / length, ny / length, nz / length]
+      out.push(f)
+    }
+  }
+}
 const bedMeshes = new WeakMap<number[], Face[]>()
 function sediment(cells: number[]) {
   const existing = bedMeshes.get(cells)
@@ -283,20 +330,18 @@ function sediment(cells: number[]) {
         Math.max(0, Math.min(lastRow, row)) * patch.cols + Math.max(0, Math.min(patch.cols - 1, col)),
       ),
     )
-  function surface(x: number, z: number): Vec {
+  function surface(x: number, z: number) {
     const nearBreak = Math.exp(-(((x + 0.61) / 0.105) ** 2 + ((z - 3.29) / 0.14) ** 2))
     const deposit = Math.max(
       0.016,
-      0.11 + 0.024 * Math.sin(x * 15 + z * 19) + 0.016 * Math.cos(z * 25) - 0.09 * nearBreak,
+      0.104 + 0.018 * Math.sin(x * 15 + z * 19) + 0.012 * Math.cos(z * 25) - 0.093 * nearBreak,
     )
-    const bank = mix(deposit, patch.top, smooth((z - sectionZ + dz) / dz))
+    const shoulder = 0.208 + 0.032 * Math.sin(x * 19 + 0.6) - 0.07 * nearBreak
+    const bank = mix(deposit, patch.top, smooth(1 + (z - sectionZ) / shoulder))
     // A firm lip holds both scale ends in their recorded plane before and after brushing.
     const front = smooth((z - patch.front) / 0.065)
     const intact = mix(scaleEnds[0][1] - 0.004, bank, front)
-    const shore =
-      smooth((z - patch.front + 0.12) / 0.069) *
-      smooth((x - patch.left + 0.073) / 0.073) *
-      smooth((patch.right + 0.073 - x) / 0.073)
+    const shore = bankEdge(x, z, (patch.front - 0.055 - z) / (0.17 + 0.021 * Math.sin(x * 21)))
     // The log records grid squares. Interpolate their centres to form the sloping edges of the cut.
     const gx = (x - patch.left) / dx - 0.5 + 0.08 * Math.sin(z * 46 + x * 17)
     const gz = (z - patch.front) / dz - 0.5 + 0.07 * Math.sin(x * 44 - z * 13)
@@ -309,20 +354,11 @@ function sediment(cells: number[]) {
       mix(cut(col, row + 1), cut(col + 1, row + 1), u),
       v,
     )
-    const floor = 0.008 + 0.003 * Math.sin(x * 36 + z * 21)
-    return [x, mix(0, mix(intact, floor, brushed * front), shore), z]
+    const floor = patch.top - patch.depth + 0.002 * (1 + Math.sin(x * 36 + z * 21))
+    const edge = smooth(Math.min(x - patch.left, patch.right - x) / dx)
+    return mix(intact, floor, brushed * front * edge) * shore
   }
-  const cols = patch.cols * 3 + 6,
-    rows = (patch.rows - 1) * 3 + 4
-  let prev: Vec[] = []
-  for (let r = 0; r <= rows; r++) {
-    const z = mix(patch.front - 0.12, sectionZ, r / rows)
-    const next = Array.from({ length: cols + 1 }, (_, c) =>
-      surface(mix(patch.left - 0.074, patch.right + 0.074, c / cols), z),
-    )
-    if (r) for (let c = 0; c < cols; c++) plate(out, [prev[c], next[c], next[c + 1], prev[c + 1]], clay, 5)
-    prev = next
-  }
+  soilGrid(out, patch.front - 0.255, sectionZ, 28, surface)
   bedMeshes.set(cells, out)
   return out
 }

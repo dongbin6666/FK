@@ -5,7 +5,7 @@ import { degrees, sight, visibility, wrap, type Pose } from './dive'
 import { bedDistance, fromLine, lineLength, reelPoint, type BedPoint } from './baseline'
 import { DiveCamera, lastView, type DiveControls } from './DiveCamera'
 import { DivePlan } from './DivePlan'
-import { DiveChecklist, readChoice, saveChoice, taskEvidence, taskNotes } from './DiveChecklist'
+import { DiveChecklist, readChoice, saveChoice, taskEvidence } from './DiveChecklist'
 import { PlacementGuide, placeLabels } from './PlacementGuide'
 import { Handle, Sketch, Surface, ViewRecord } from './FieldTools'
 import {
@@ -15,13 +15,13 @@ import {
   contactGap,
   gapInstruction,
   farBreak,
-  grainEvidence,
   hitsPin,
   intersect,
   isPlacement,
   placementHeight,
   placementIssue,
   loose,
+  minTraceCm,
   pin,
   prerequisite,
   project,
@@ -29,6 +29,7 @@ import {
   reachable,
   rim,
   sampleLabel,
+  sectionEvidence,
   xyz,
   shotIssue,
   stepFor,
@@ -38,6 +39,7 @@ import {
   tasks,
   taskStep,
   traceIssue,
+  traceProgress,
   wall,
   type Layer,
   type Moment,
@@ -51,139 +53,134 @@ import {
 import type { Act, Survey } from './journal'
 import './dive.css'
 
-const guide: Record<Step, [string, string, string]> = {
+const guide: Record<Step, [title: string, explanation: string]> = {
   zero: [
     '在绳脚旁固定零端',
-    '按住 E 或「－」沿导向绳下潜。在绳脚旁的虚线区点一块空泥面，看清落点后按「固定基线零端」。',
-    '零端是所有沿尺读数的共同起点。选在绳旁，下一位队员能沿绳找回来。',
+    '先沿导向绳下潜。在绳脚旁的虚线圈里点选一块空泥面，再点「固定基线零端」。这就是量断木和瓷沿时的起点。',
   ],
   orient: [
-    '亲手放出四米黄尺',
-    '转向北，带着尺盘向前游。接近四米时，在断木与瓷沿之间的净空带点选末端，预览尺向，再按「固定四米端」。',
-    '两端固定且尺带拉直后，沿尺里程和垂距才有共同的参照。',
+    '向北放出四米黄尺',
+    '带着尺盘向北游，让黄尺从断木和瓷沿之间穿过。接近四米时，在虚线区内点选落点，确认尺带拉直后点「固定四米端」。',
   ],
   woodHook: [
     '给断木搭尺',
-    '沿黄尺往前游，在右侧找断木。把第二把尺的零端搭在断木面向黄尺的一端。',
-    '选择能重复找到的断口，下次才量得到同一个点。',
+    '黄尺东侧有一截断木。游到断木靠近黄尺的一头，点「搭尺在断木上」，把第二把尺的零端搭在断口上。',
   ],
   woodTape: [
-    '量下断木的位置',
-    '沿黄尺点按或拖动另一尺端，观察尺带长度。找到最短处后登记。',
-    '两尺垂直时距离最短。沿尺里程、侧别和垂距能把断木画回图上。',
+    '量出断木到黄尺的垂距',
+    '沿黄尺点按或拖动另一端，看尺带长度怎样变化。两把尺垂直时，尺带最短。此时点「登记读数」，就能在图上标出断木。',
   ],
   pin: [
-    '找到钢钎入木处',
-    '游近左舷木板，点钢钎杆身、入木点或旁边的标签。潜水灯会转到侧面，照出接触点。',
-    '这处接触留下了现代调查的痕迹。它能帮助区分先后发生的事。',
+    '看看钢钎插在哪里',
+    '断木外侧有一根钢钎斜插在船板里。游近后点杆身、入木处或标签，侧光会照出钢钎和木板相接的位置。也可以从任务清单选别的作业。',
   ],
   rimHook: [
-    '寻找半埋的瓷沿',
-    '沿黄尺继续向前，在左侧泥面找一段弧形瓷沿，把尺端搭在靠黄尺的断口。',
-    '弧线有两个端点，选定一个才能做独立复测。',
+    '找出瓷沿的断口',
+    '泥面上露出的一段弧线是半埋的瓷沿。游近后，点「搭尺在瓷沿断口」。记住靠黄尺的这个断口，复测时还要量同一处。',
   ],
   rimTape: [
-    '量下瓷沿断口',
-    '低头看第二把尺和黄尺的交点。沿黄尺点按或拖动尺端，观察「尺带」读数，找到最短处再按「登记读数」。',
-    '原位读数能让另一位队员回到这块泥面。',
+    '量出瓷沿断口的位置',
+    '沿黄尺移动尺端，等尺带最短时点「登记读数」。黄尺上的刻度和断口到黄尺的垂距，一起确定了断口在图上的位置。',
   ],
   loose: [
-    '记下旁边的散落瓷片',
-    '向瓷沿左侧看，指出泥面上已经松脱的小片，把它的位置标在图上。',
-    '待提取瓷片要有自己的位置。半埋的瓷沿留在原处供复测。',
+    '单独标记散落瓷片',
+    '瓷沿西边还有一块松脱的小片。点「标记散落瓷片」记下它的原位。稍后要托起的是这块散片，半埋的瓷沿还要留在原处复测。',
   ],
   frame: [
-    '放下方格框',
-    '点瓷沿旁的泥面来移动框中心。看预览框是否包住作业面并留出北壁，再按「放下方格框」。',
-    '保留的泥壁能与清理后的泥面对照。',
+    '圈出清理范围',
+    '先在瓷沿旁的虚线区点选方格框的中心。看预览轮廓，把瓷沿和北侧泥壁都留在框内，再点「放下方格框」。',
   ],
   scale: [
-    '给比例尺选落点',
-    '在方格近侧点选黑白尺的中点。让两端落在平泥上、避开散片，再按「放入比例尺」。',
-    '同一张照片里有完整尺刻，别人才能从影像读出瓷片的大小。',
+    '摆好黑白比例尺',
+    '在方格南侧的虚线区里点一下，选定黑白尺的中点。看预览，确认尺子没有压住瓷片，再点「放入比例尺」。清泥前后都要拍全这把尺，方便比较露出的范围。',
   ],
   before: [
-    '留下清理前记录',
-    '让尺的两端、瓷沿、散片和泥面都入镜，再按快门。水太浑时，选「用方格草图记录」，标出两片瓷的位置，遮住的边缘画虚线。',
-    '下一次拨泥就会改变现场。这份记录保存瓷片最初露出多少。',
+    '拍下清泥前的原貌',
+    '清泥会改变瓷片露出的范围。让瓷沿、散片、泥壁和比例尺两端都入镜，再点「按快门」。水浑时也可以用方格草图记录。',
   ],
   clean: [
-    '沿瓷沿轻拨松泥',
-    '沿露出的弧线轻扫，再扫开紧挨北侧泥壁的浮泥。保留泥壁，接触线连续时自己停手。',
-    '露出瓷沿与覆泥的交界，就能观察埋藏关系。继续清深会带走证据。',
+    '清出瓷沿和泥壁的交界',
+    '从浅色的瓷沿开始，按住拖动，扫开弧线上的浮泥。再向北扫到泥壁底部，留下竖直的壁面看泥层。点「检查接触线」找缺口，清出连续的一段就能停手。',
   ],
   trace: [
-    '侧光下描出层界',
-    '点「侧光」，在泥壁上拖出砂粒连续出现的那条线。模糊处可换虚线，在「观察依据」里选出看到的变化，再收录层界。',
-    '光线会改变泥土的颜色，颗粒和接触面能供下一位队员复核。',
+    '描出两层泥的分界',
+    '看瓷沿后方的泥壁。侧光下，上层是细泥，下层夹着砂粒。用实线沿砂粒上缘从一个金点拖到另一个金点，取样时就能避开两层泥的交界。',
   ],
   after: [
-    '复拍清理面',
-    '回到接近原来的取景，记录新露出的瓷沿和泥壁。也可以在同一方格上补画。',
-    '这份记录能和原状对读，也能留下取泥样之前的剖面。',
+    '对照原状复拍泥壁',
+    '层界已经记下。取样会在泥壁上留下小孔，先从清泥前的方向拍一张。让露出的泥层、瓷沿、散片和整把比例尺都入镜，再点「按快门」。',
   ],
   sample: [
-    '在层内取一管泥样',
-    '选定要了解的泥层，点泥壁上属于这一层的内部，让管口避开交界。',
-    '来源单一的泥样才容易解释。散泥和交界处都可能混入别层。',
+    '在泥层内取样',
+    '先选想了解的泥层。沿着刚画的实线往上找细泥，往下找含砂的泥。在选定的那一层中间点一下，把管口放到露出的泥壁上，避开交界和壁脚的散泥。',
   ],
   label: [
-    '给样管留出处',
-    '核对管签，在剖面上点回刚取样留下的小孔。深度从保留泥壁顶面算起。',
-    '图上的点、层位、深度和管签要能互相对应。',
+    '把管签和取样孔对上',
+    '选出和泥样层位相符的管签，再点泥壁上刚留下的取样孔。这样，管签就能对应到图上的位置和距壁顶的深度。',
   ],
   atB: [
-    '游到黄尺另一端',
-    '沿黄尺往前游到末端的四米刻度，从这一头重新起算。',
-    '换一个起算端独立测量，可以查出看错刻度或选错断口。',
+    '换到黄尺的四米端',
+    '沿黄尺游到四米刻度，点「从四米端起算」。这次从另一头量回瓷沿，看看两次读数能不能指向同一个断口。',
   ],
   end: [
-    '重新选定复测断口',
-    '回看原位记录，在瓷沿上亲手选一个断端，搭好复测尺。',
-    '只有量到同一端点，两次换算结果才可比较。',
+    '找回初测的断口',
+    '瓷沿两头各有一处断口。对照初测位置，点选当时搭尺的那一端。',
   ],
   repeatTape: [
-    '从末端量回断口',
-    '沿黄尺移动交点，登记从末端读到的距离。手板会换算到原来的零点。',
-    '偏差大于一格时，原读数和这次读数都要保留。',
+    '从四米端量回断口',
+    '沿黄尺把尺带移到最短处，点「登记读数」。手板会换算成从零端起算的距离。断口相同、偏差不超过 0.1 米，复测就完成了。',
   ],
   review: [
-    '核对待提取瓷片',
-    '对照原状记录，在方格旁找到已经登记的散片，核对后再放承托盘。',
-    '文物离底后，标签仍然要能指回原位。',
+    '对照原状找到散片',
+    '对照清泥前的记录，在瓷沿旁找到松脱的小片，点「核对原位散片」。',
   ],
   tray: [
-    '把承托盘移到瓷片下',
-    '沿海床把盘从左向右推到散片下方，可拖动盘边或点按要送到的位置。',
-    '先承托住脆弱的断面，再让瓷片离开海床。',
+    '把承托盘送到散片下方',
+    '托盘要先托住整块瓷片，保护脆弱的断面。沿海床拖动盘边，把盘推到散片正下方，也可以直接点按要推到的位置。',
   ],
-  lift: ['平稳托起散片', '在散片处提起已经就位的承托盘。', '连盘平托，可保持这块小片的方向和完整性。'],
+  lift: [
+    '连盘托起散片',
+    '承托盘已经垫在散片下面。点「连盘托起瓷片」，让散片保持原来的朝向，随托盘一起离开海床。',
+  ],
   pack: [
-    '装入带签容器',
-    '把托起的散片放入旁边的容器，封好与原位图对应的标签。',
-    '单件单签使水面接收者也能查回这片瓷从哪里来。',
+    '给散片单独装盒',
+    '找到承托盘旁的容器，点「装入带签容器」。这块散片有了单独的标签，接收人就能顺着标签查到它在海床上的位置。',
   ],
   basket: [
-    '沿绳返回回收篮',
-    '带着容器沿黄尺游回零点，把容器放进导向绳旁的篮内。',
-    '在固定位置交接，能核对样管、文物和各自的出处。',
+    '把样管和容器放入回收篮',
+    '沿黄尺游回零端，在导向绳旁找到回收篮。核对样管和容器的标签后，点「把容器放入回收篮」，将它们一起交给水面组。',
   ],
   send: [
-    '交接回收篮',
-    '在篮旁核对标签，示意水面组收篮，留在水下观察它离底。',
-    '吊篮携带已封存的样品和文物，交接记录留在手板上。',
+    '通知水面组收篮',
+    '样管和散片都已入篮。在篮旁点「示意收篮」，观察篮子离开海床。接下来要把现场观察留给下一位队员。',
   ],
   finish: [
-    '留下交接手记',
-    '各写一句这次能确认的现象，以及下一位队员还要查什么。',
-    '下一位队员既能找到原位，也知道哪些判断仍有疑问。',
+    '写下交接手记',
+    '把记录能证实的现象写在第一栏，再给下一位队员留一个待查的问题。',
   ],
   done: [
-    '本潜已交接',
-    '可以在案卷中并排查看清理前后记录、取样出处和回收交接。',
-    '现场记录和未解决的问题一起交给下一位队员。',
+    '本次潜水调查已交接',
+    '打开潜水案卷，可以并排看清泥前后的记录，核对每次复测的偏差、泥样的出处和散片的去向。',
   ],
 }
+
+function stepGuide(step: Step, relaying: boolean, sketching: boolean, traceReady: boolean) {
+  if (step === 'trace' && traceReady)
+    return [
+      guide.trace[0],
+      sectionEvidence + '。侧光会改变泥面的明暗，所以判断两层泥的分界时，要看砂粒从哪里开始连续出现。',
+    ]
+  if (relaying && step === 'zero')
+    return ['找回原来的零端', '沿导向绳找到原来的测点。在虚线圈里选点，重新固定黄尺零端。']
+  if (relaying && step === 'orient')
+    return ['沿原测点重新布线', '带着尺盘游到原来的四米测点，在虚线圈内选点并固定末端。这样就能沿用前次的测量记录。']
+  if (sketching && step === 'before')
+    return ['画下清泥前的原貌', '分别画出瓷沿和散片的轮廓。看得清的边缘用实线，被泥遮住的部分用虚线。']
+  if (sketching && step === 'after')
+    return ['补画清泥后的剖面', '层界已经记下。现在在方格纸上重画瓷沿和散片，再在图的北侧补一段泥壁的接触线，留下取样前的全貌。']
+  return guide[step]
+}
+
 const touches: Partial<Record<Touch, string>> = {
   woodHook: '搭尺在断木上',
   pin: '标记钢钎入木处',
@@ -247,6 +244,39 @@ function draftText() {
     return {}
   }
 }
+function traceInstruction(progress: ReturnType<typeof traceProgress>, uncertain: boolean) {
+  if (progress.ready) return '实线已达标。收录后，描线和观察依据会一起存入案卷。'
+  if (uncertain) return '虚线只标记待查处。选「实线 · 可见」再沿层界描。'
+  if (progress.cm)
+    return '还差 ' + (minTraceCm - progress.cm).toFixed(1) + ' cm。沿层界把实线向左或向右延长。'
+  if (progress.dashed) return '已有的虚线只作待查记录。现在用实线再描一段。'
+  return '松开后只保留沿层界画准的一段，可以分几笔画。'
+}
+function PenTools({
+  uncertain,
+  select,
+  undo,
+  empty,
+}: {
+  uncertain: boolean
+  select(dashed: boolean): void
+  undo(): void
+  empty: boolean
+}) {
+  return (
+    <div className="nh-pen-tools" role="group" aria-label="画笔和撤回">
+      <button className="nh-small" aria-pressed={!uncertain} onClick={() => select(false)}>
+        实线 · 可见
+      </button>
+      <button className="nh-small" aria-pressed={uncertain} onClick={() => select(true)}>
+        虚线 · 待查
+      </button>
+      <button className="nh-small" disabled={empty} onClick={undo}>
+        撤回一笔
+      </button>
+    </div>
+  )
+}
 function SlateOptions<T extends string>({
   heading,
   options,
@@ -275,6 +305,8 @@ function SlateOptions<T extends string>({
 }
 export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act; checkpoint?: Pose }) {
   const [selection, setSelection] = useState(readChoice)
+  const [tasksOpen, setTasksOpen] = useState(false)
+  const workbook = useRef<HTMLDivElement>(null)
   const { task: choice, resume } = selection
   const w = state.work,
     old = state.dive,
@@ -283,8 +315,8 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
     step = w.handover ? 'done' : (chosenStep ?? stepFor(w, old)),
     doneChoice = !!picked && !chosenStep && step !== 'done',
     blocked = doneChoice ? undefined : prerequisite(step, w, old),
-    [title, instruction, why] = guide[doneChoice && picked ? picked.steps[0] : step],
     topic = step === 'done' ? taskOf('done') : (picked ?? taskOf(step))
+  const steps = topic.steps.filter((s) => s !== 'done')
   const destination = resume && taskStep(resume, w, old) ? resume : null
   const nextTask = blocked ? availableTask(blocked.task, w, old)
     : destination ? availableTask(destination, w, old) : taskOf(step).id
@@ -305,13 +337,13 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
   const [pencil, setPencil] = useState<Moment | null>(null),
     [uncertain, setUncertain] = useState(false)
   const [layer, setLayer] = useState<Layer>('上层'),
-    [tag, setTag] = useState<Layer>('上层'),
-    [basis, setBasis] = useState<string>(grainEvidence[0])
+    [tag, setTag] = useState<Layer>('上层')
   const [draft, setDraft] = useState(draftText),
     [full, setFull] = useState(false)
   const tap = useRef<{ button: HTMLButtonElement; id: number; x: number; y: number } | null>(null)
   const lastTap = useRef<{ x: number; y: number; time: number } | null>(null)
   const target = targetFor(step, w),
+    targetName = target.name || '方格框',
     near = reachable(pose, target),
     bearing = sight(pose, target)
   const working = !doneChoice && !blocked
@@ -323,6 +355,13 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
     !!recordStep && (pencil === recordStep || (pencil === null && w.sketches[recordStep].length > 0))
   const [photographInstead, setPhotographInstead] = useState<Moment | null>(null)
   const sketching = drawing && photographInstead !== recordStep
+  const progress = step === 'trace' ? traceProgress(w.trace) : null
+  const [title, explanation] = stepGuide(step, !!w.relaying, sketching, !!progress?.ready)
+  const evidence = taskEvidence(topic.id, w, old)
+  const showProgress = working && ['orient', 'loose', 'clean', 'sample', 'label'].includes(step)
+  const before = w.records.before
+  const overlaySketch = sketching && step === 'after' && before?.method === 'sketch'
+  const compareBefore = working && !overlaySketch && (step === 'after' || step === 'review' || step === 'end')
   const traceHint = step === 'trace' ? traceIssue(pose) : ''
   const foot = previewFoot ?? w.tape?.foot ?? 0
   const sceneTape =
@@ -357,6 +396,9 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
     setShowGap(false)
   }, [step, choice])
   useEffect(() => {
+    if (workbook.current) workbook.current.scrollTop = 0
+  }, [step, choice, tasksOpen])
+  useEffect(() => {
     saveChoice(selection)
   }, [selection])
   useEffect(() => {
@@ -383,6 +425,7 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
     }
   }, [draft])
   function choose(task: TaskId | null, resume: TaskId | null = null) {
+    setTasksOpen(false)
     setFeedback('')
     setNotice('')
     setSelection({ task, resume })
@@ -403,6 +446,10 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
   }
   function checkContact() {
     if (!send({ op: 'stop' }) && !contact) setFailedChecks((count) => count + 1)
+  }
+  function selectPen(dashed: boolean) {
+    setUncertain(dashed)
+    setFeedback('')
   }
   function markPin() {
     const view = cam.current?.pose() ?? pose
@@ -458,17 +505,17 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
     else if (showGap && gap !== undefined && pose.silt <= 0.65) hint = gapInstruction(gap)
   }
   if (!hint && working && step === 'end' && lastRepeat)
-    hint = '上次换算偏差 ' + lastRepeat.delta.toFixed(2) + ' m。对照靠黄尺的断口再挂尺。'
+    hint = '偏差 ' + lastRepeat.delta.toFixed(2) + ' m，重新选靠黄尺的断口。'
   const projected = project(pose, xyz(target), aspect)
   const inFrame =
     projected && projected.u > 0.035 && projected.u < 0.965 && projected.v > 0.065 && projected.v < 0.9
   if (!hint && working && (!near || !inFrame) && step !== 'done' && step !== 'finish') {
-    if (step === 'zero' && pose.h > 1.65) hint = '按住 E 或画面右下的「－」沿绳下降。'
+    if (step === 'zero' && pose.h > 1.65) hint = '按住 E 或右下角的「－」下潜。'
     else if (Math.abs(direction) > 0.82 || (projected && (projected.u < 0.035 || projected.u > 0.965)))
       hint =
-        '向' + (direction > 0 ? '右' : '左') + '转头，朝' + cardinal(bearing.yaw) + '找' + target.name + '。'
+        '向' + (direction > 0 ? '右' : '左') + '转头，朝' + cardinal(bearing.yaw) + '找' + targetName + '。'
     else if (bearing.range > (pose.turbid ? 1.35 : 1.85))
-      hint = '向' + cardinal(bearing.yaw) + '游近' + target.name + '，约 ' + bearing.range.toFixed(1) + ' m。'
+      hint = '向' + cardinal(bearing.yaw) + '游近' + targetName + '，约 ' + bearing.range.toFixed(1) + ' m。'
     else hint = bearing.pitch < pose.pitch ? '再向下看一点。' : '把视线稍微抬高。'
   }
   if (!hint && working && near && traceHint) hint = traceHint
@@ -520,10 +567,7 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
       }}
     >
       <header className="nh-heading">
-        <div>
-          <p className="nh-overline">南海Ⅰ号 · 原址调查</p>
-          <h1>第一人称海底调查</h1>
-        </div>
+        <h1>南海Ⅰ号 · 海底调查 <span>教学模拟</span></h1>
         <div className="nh-actions">
           {document.fullscreenEnabled && (
             <button
@@ -731,41 +775,53 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
             </button>
           </div>
         </section>
-        <div className="nh-workbook">
-          <aside className="nh-slate nh-handboard" aria-label="潜水手板" data-step={step}>
-            <DiveChecklist work={w} log={old} current={topic} onPick={choose} />
-            <div className="nh-lesson">
-              <div className="nh-worksite">
-                <span>{taskNotes[topic.id].spot}</span>
+        <div className="nh-workbook" ref={workbook}>
+          <aside className="nh-handboard" aria-label="潜水手板" data-step={step}>
+            <DiveChecklist
+              work={w}
+              log={old}
+              current={topic}
+              open={tasksOpen}
+              setOpen={setTasksOpen}
+              onPick={choose}
+            >
+              <div className="nh-lesson" aria-live="polite">
+                <div className="nh-step-line">
+                  <h2>{topic.name}</h2>
+                  {doneChoice || step === 'done' ? (
+                    <span><Icon name="check" size={15} />已完成</span>
+                  ) : topic.id === 'steel' ? (
+                    <span>选做</span>
+                  ) : (
+                    <span>第 {steps.indexOf(step) + 1} / {steps.length} 步</span>
+                  )}
+                  {tasksOpen && <small>滚动查看全部 {tasks.length} 项</small>}
+                </div>
+                {!doneChoice && <h3 className="nh-task-title">{title}</h3>}
+                <p role={blocked ? 'status' : undefined}>
+                  {doneChoice ? evidence : blocked ? blocked.reason : explanation}
+                  {blocked && nextTask !== blocked.task && '还缺「' + nextName + '」的记录，可以从这里补起。'}
+                </p>
               </div>
-              <small className="nh-guide-label">{doneChoice ? '已完成 · 作业回顾' : blocked ? '开始前先补一项记录' : '现在做什么'}</small>
-              <h3 className="nh-task-title">{doneChoice ? topic.name + '已完成' : blocked ? '先做' + nextName : title}</h3>
-              <p>
-                {blocked ? taskNotes[nextTask].brief : topic.id === 'base' && w.relaying && step === w.relaying
-                  ? step === 'zero'
-                    ? '沿绳找到前次的零端测点。在虚线圈里选点，再固定零端。'
-                    : '带尺游到原来的四米测点。在圈内选点并固定末端，前次测量即可对回同一位置。'
-                  : doneChoice
-                    ? taskNotes[topic.id].brief
-                    : instruction}
-              </p>
+            </DiveChecklist>
+            <div className="nh-step-tools" hidden={tasksOpen}>
               {(doneChoice || blocked) && (
-                <button className="nh-small nh-next-task" onClick={() => {
-                  if (blocked) choose(nextTask, destination ?? topic.id)
-                  else if (destination) choose(nextTask, nextTask === destination ? null : destination)
-                  else choose(null)
-                }}>
+                <button
+                  className="nh-small nh-next-task"
+                  onClick={() => {
+                    if (blocked) choose(nextTask, destination ?? topic.id)
+                    else if (destination) choose(nextTask, nextTask === destination ? null : destination)
+                    else choose(null)
+                  }}
+                >
                   {blocked ? '先做' : '继续'}{nextName}<Icon name="arrow" size={15} />
                 </button>
               )}
-              <div className="nh-purpose">
-                <small>为什么</small>
-                <p role={blocked ? 'status' : undefined}>{blocked?.reason ?? why}</p>
-              </div>
-              <div className="nh-entry-record">
-                <small>手板记录</small>
-                <p>{taskEvidence(topic.id, w, old)}</p>
-              </div>
+              {hint && (
+                <p className="nh-feedback" role="status">
+                  <Icon name="compass" size={17} />{hint}
+                </p>
+              )}
               {placing === 'orient' && w.baseline && (
                 <p className="nh-payout">
                   已放尺{' '}
@@ -781,195 +837,205 @@ export function DiveSurvey({ state, act, checkpoint }: { state: Survey; act: Act
                   {w.relaying ? '取消重放' : '沿原测点重放基线'}
                 </button>
               )}
-            </div>
-            {hint && (
-              <p className="nh-feedback" role="status">
-                {hint}
-              </p>
-            )}
-            {(topic.id === 'steel' || notice) && (
-              <small className="nh-provenance">
-                调查队在打捞前使用过这根钢钎，后来清到左舷板时才发现它。角度、露出长度和周围泥面为教学复原。{' '}
-                <a href={sourceFor('formation').url} target="_blank" rel="noreferrer">
-                  发掘记录 · 第 8 页 ↗
-                </a>
-              </small>
-            )}
-            {tape && (
-              <div className="nh-reading">
-                <span>
-                  {step === 'repeatTape' ? '从末端' : '从零点'}{' '}
-                  <b>{(step === 'repeatTape' ? lineLength - tape.foot : tape.foot).toFixed(1)} m</b>
-                </span>
-                <span>
-                  尺带 <b>{bedDistance(tape.site, tape.anchor).toFixed(2)} m</b>
-                </span>
-              </div>
-            )}
-            {recordStep && (
-              <div className="nh-slate-tools">
-                <button
-                  className="nh-small"
-                  onClick={() => {
-                    if (sketching) {
-                      setPhotographInstead(recordStep)
-                      setPencil(null)
-                    } else {
-                      setPencil(recordStep)
-                      setPhotographInstead(null)
-                    }
-                    setFeedback('')
-                  }}
-                >
-                  {sketching ? '改用相机' : '用方格草图记录'}
-                </button>
-                {sketching && (
-                  <>
-                    <Sketch
-                      editable
-                      anchors={[...(w.loose ? [loose] : []), ...(readingFor(w, old, 'rim') ? [rim] : [])]}
-                      lines={w.sketches[moment]}
-                      ghost={moment === 'after' ? w.sketches.before : []}
-                      uncertain={uncertain}
-                      onLine={(line) => send({ op: 'line', moment, line })}
-                    />
-                    <div className="nh-actions">
+              {(topic.id === 'steel' || notice) && (
+                <small className="nh-provenance">
+                  调查队在打捞前使用过这根钢钎，后来清到左舷板时才发现它。角度、露出长度和周围泥面为教学复原。{' '}
+                  <a href={sourceFor('formation').url} target="_blank" rel="noreferrer">
+                    发掘记录 · 第 8 页 ↗
+                  </a>
+                </small>
+              )}
+              {tape && (
+                <div className="nh-reading">
+                  <span>
+                    {step === 'repeatTape' ? '从末端' : '从零点'}{' '}
+                    <b>{(step === 'repeatTape' ? lineLength - tape.foot : tape.foot).toFixed(1)} m</b>
+                  </span>
+                  <span>
+                    尺带 <b>{bedDistance(tape.site, tape.anchor).toFixed(2)} m</b>
+                  </span>
+                </div>
+              )}
+              {recordStep && (
+                <div className="nh-slate-tools">
+                  <button
+                    className="nh-small"
+                    onClick={() => {
+                      if (sketching) {
+                        setPhotographInstead(recordStep)
+                        setPencil(null)
+                      } else {
+                        setPencil(recordStep)
+                        setPhotographInstead(null)
+                      }
+                      setFeedback('')
+                    }}
+                  >
+                    {sketching ? '改用相机' : '用方格草图记录'}
+                  </button>
+                  {step === 'before' && (
+                    <button className="nh-quiet" onClick={() => send({ op: 'brush', cells: [] })}>
+                      尝试清泥
+                    </button>
+                  )}
+                  {overlaySketch && (
+                    <small>灰线是清泥前的草图</small>
+                  )}
+                  {sketching && (
+                    <>
+                      <Sketch
+                        editable
+                        anchors={[...(w.loose ? [loose] : []), ...(readingFor(w, old, 'rim') ? [rim] : [])]}
+                        lines={w.sketches[moment]}
+                        ghost={overlaySketch ? w.sketches.before : []}
+                        uncertain={uncertain}
+                        onLine={(line) => send({ op: 'line', moment, line })}
+                      />
+                      <PenTools
+                        uncertain={uncertain}
+                        select={selectPen}
+                        undo={() => send({ op: 'undo', moment })}
+                        empty={!w.sketches[moment].length}
+                      />
                       <button
-                        className="nh-small"
-                        aria-pressed={uncertain}
-                        onClick={() => setUncertain(!uncertain)}
-                      >
-                        {uncertain ? '虚线 · 待查' : '实线 · 可见'}
-                      </button>
-                      <button className="nh-small" onClick={() => send({ op: 'undo', moment })}>
-                        撤回一笔
-                      </button>
-                      <button
-                        className="nh-small"
+                        className="nh-small nh-save-drawing"
                         onClick={() => send({ op: 'record', moment, method: 'sketch', aspect })}
                       >
                         收录草图
                       </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {working && progress && (
+                <div className="nh-slate-tools nh-trace-tools">
+                  <PenTools
+                    uncertain={uncertain}
+                    select={selectPen}
+                    undo={() => send({ op: 'undoTrace' })}
+                    empty={!w.trace.length}
+                  />
+                  <div className="nh-trace-progress" aria-live="polite">
+                    <div>
+                      <b>
+                        实线横跨 {progress.cm} cm{!progress.ready && '，需 ' + minTraceCm + ' cm'}
+                      </b>
+                      <span>待查虚线 {progress.dashed} 笔</span>
                     </div>
-                  </>
-                )}
-                {step === 'before' && (
-                  <button className="nh-quiet" onClick={() => send({ op: 'brush', cells: [] })}>
-                    尝试清泥
+                    <progress
+                      value={Math.min(progress.cm, minTraceCm)}
+                      max={minTraceCm}
+                      aria-label="层界实线进度"
+                    />
+                    {traceInstruction(progress, uncertain)}
+                  </div>
+                  <button
+                    className="nh-small nh-save-drawing"
+                    disabled={!near || !!traceHint || !progress.ready}
+                    onClick={() => send({ op: 'observe', evidence: sectionEvidence })}
+                  >
+                    收录层界观察
+                  </button>
+                </div>
+              )}
+              {working && step === 'sample' && (
+                <SlateOptions<Layer>
+                  heading="目标泥层"
+                  options={['上层', '下层']}
+                  value={layer}
+                  onChange={setLayer}
+                />
+              )}
+              {working && step === 'label' && tube && (
+                <SlateOptions<Layer>
+                  heading={'管签 · 距泥壁顶 ' + tube.depth.toFixed(1) + ' cm'}
+                  options={['上层', '下层']}
+                  value={tag}
+                  onChange={setTag}
+                  label={sampleLabel}
+                />
+              )}
+              {working && step === 'end' && lastRepeat && (
+                <p>
+                  初测 {(readingFor(w, old, 'rim')?.chainage ?? 0).toFixed(1)} m · 上次换算{' '}
+                  {lastRepeat.a.toFixed(1)} m
+                </p>
+              )}
+              {compareBefore && before && (
+                <figure className="nh-comparison">
+                  <figcaption>
+                    清理前的{before.method === 'photo' ? '照片' : '草图'}
+                    <small>朝{cardinal(before.pose.yaw)} · {degrees(before.pose.yaw)}°</small>
+                  </figcaption>
+                  <ViewRecord item={before} />
+                </figure>
+              )}
+              {!w.handover &&
+                !w.compare &&
+                !['inBasket', 'sent'].includes(w.recovery) &&
+                w.tubes.length === 1 &&
+                tube?.label &&
+                reachable(pose, wall) && (
+                  <button
+                    className="nh-small"
+                    onClick={() => {
+                      setLayer(tube?.layer === '上层' ? '下层' : '上层')
+                      if (send({ op: 'compare' })) choose('samples')
+                    }}
+                  >
+                    另取一管对照样
                   </button>
                 )}
-              </div>
-            )}
-            {working && step === 'trace' && (
-              <div className="nh-slate-tools">
-                <button
-                  className="nh-small"
-                  aria-pressed={uncertain}
-                  onClick={() => setUncertain(!uncertain)}
-                >
-                  {uncertain ? '虚线 · 待查' : '实线 · 可见'}
-                </button>
-                <SlateOptions
-                  heading="观察依据"
-                  options={[...grainEvidence, '只有颜色改变']}
-                  value={basis}
-                  onChange={setBasis}
-                />
-                <button
-                  className="nh-small"
-                  disabled={!near || !!traceHint}
-                  onClick={() => send({ op: 'observe', evidence: basis })}
-                >
-                  收录层界观察
-                </button>
-              </div>
-            )}
-            {working && step === 'sample' && (
-              <SlateOptions<Layer>
-                heading="目标泥层"
-                options={['上层', '下层']}
-                value={layer}
-                onChange={setLayer}
-              />
-            )}
-            {working && step === 'label' && tube && (
-              <SlateOptions<Layer>
-                heading={'管签 · 距泥壁顶 ' + tube.depth.toFixed(1) + ' cm'}
-                options={['上层', '下层']}
-                value={tag}
-                onChange={setTag}
-                label={sampleLabel}
-              />
-            )}
-            {!w.handover &&
-              !w.compare &&
-              !['inBasket', 'sent'].includes(w.recovery) &&
-              w.tubes.length === 1 &&
-              tube?.label &&
-              reachable(pose, wall) && (
-                <button
-                  className="nh-small"
-                  onClick={() => {
-                    setLayer(tube?.layer === '上层' ? '下层' : '上层')
-                    if (send({ op: 'compare' })) choose('samples')
-                  }}
-                >
-                  另取一管对照样
-                </button>
+              {working && step === 'finish' && (
+                <div className="nh-handover">
+                  {(
+                    [
+                      ['known', '能确认什么'],
+                      ['open', '哪里还待查'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <label key={id}>
+                      {label}
+                      <textarea
+                        maxLength={400}
+                        value={draft[id] ?? ''}
+                        onChange={(e) => setDraft({ ...draft, [id]: e.target.value })}
+                      />
+                    </label>
+                  ))}
+                  <button
+                    className="nh-primary"
+                    onClick={() => send({ op: 'finish', known: draft.known ?? '', open: draft.open ?? '' })}
+                  >
+                    提交交接手记
+                  </button>
+                </div>
               )}
-            {working && (step === 'after' || step === 'review' || step === 'end') && w.records.before && (
-              <figure className="nh-comparison">
-                <figcaption>
-                  对照清理前记录 · {cardinal(w.records.before.pose.yaw)} {degrees(w.records.before.pose.yaw)}°
-                </figcaption>
-                <ViewRecord item={w.records.before} />
-              </figure>
-            )}
-            {working && step === 'end' && lastRepeat && (
-              <p>
-                初测 {(readingFor(w, old, 'rim')?.chainage ?? 0).toFixed(1)} m · 上次换算{' '}
-                {lastRepeat.a.toFixed(1)} m
-              </p>
-            )}
-            {working && step === 'finish' && (
-              <div className="nh-handover">
-                {(
-                  [
-                    ['known', '能确认什么'],
-                    ['open', '哪里还待查'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <label key={id}>
-                    {label}
-                    <textarea
-                      maxLength={400}
-                      value={draft[id] ?? ''}
-                      onChange={(e) => setDraft({ ...draft, [id]: e.target.value })}
-                    />
-                  </label>
-                ))}
-                <button
-                  className="nh-primary"
-                  onClick={() => send({ op: 'finish', known: draft.known ?? '', open: draft.open ?? '' })}
-                >
-                  提交交接手记
-                </button>
-              </div>
-            )}
-            {step === 'done' && (
-              <a className="nh-primary" href="#archive">
-                查看本潜案卷
-              </a>
-            )}
+              {step === 'done' && (
+                <a className="nh-primary" href="#archive">
+                  查看本潜案卷
+                </a>
+              )}
+              {showProgress && evidence && (
+                <p className="nh-entry-record"><Icon name="check" size={16} />{evidence}</p>
+              )}
+            </div>
           </aside>
           <section className="nh-map-page" aria-label="现场测绘图">
-            <h2>基线测绘图</h2>
+            <div className="nh-map-caption">
+              <h2>基线测绘图</h2>
+              <span><i aria-hidden="true" />你的位置与朝向</span>
+            </div>
             <DivePlan log={old} pose={pose} work={w} />
           </section>
         </div>
       </div>
       <p id="dive-keys" className="nh-keys">
-        <b>W A S D</b> 游动　<b>Q / E</b> 升沉　拖动画面或按方向键转头　点实物操作。触屏可长按游动键。
+        <span><kbd>W A S D</kbd> 游动</span>
+        <span><kbd>Q</kbd> 上浮 <kbd>E</kbd> 下潜</span>
+        <span><kbd>方向键</kbd> 或拖动空白处转头</span>
+        <span><kbd>L</kbd> 潜水灯</span>
+        <span className="nh-touch-keys">按住方向键游动，滑动空白处转头，用 ＋ / － 升沉。</span>
       </p>
     </main>
   )

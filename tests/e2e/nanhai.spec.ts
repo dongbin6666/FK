@@ -219,6 +219,13 @@ class Diver {
   }
   async sketch() {
     await this.use('用方格草图记录')
+    await expect(this.page.locator('.nh-lesson')).toContainText(/画下清泥前的原貌|补画清泥后的剖面/)
+    await expect(this.page.locator('.nh-lesson')).not.toContainText('按快门')
+    if (!this.touch) {
+      await expect(button(this.page, '收录草图')).toBeInViewport({ ratio: 1 })
+      if ((await this.page.getByLabel('潜水手板').getAttribute('data-step')) === 'after')
+        await expect(this.page.getByText('灰线是清泥前的草图')).toBeVisible()
+    }
     const el = this.page.getByLabel('方格草图绘图区')
     const draw = async (points: [number, number][]) => {
       await el.scrollIntoViewIfNeeded()
@@ -231,7 +238,8 @@ class Diver {
       [0.7, 0.34],
       [0.78, 0.41],
     ])
-    await this.use('实线 · 可见')
+    await this.use('虚线 · 待查')
+    await expect(button(this.page, '虚线 · 待查')).toHaveAttribute('aria-pressed', 'true')
     await draw([
       [0.17, 0.66],
       [0.27, 0.65],
@@ -243,7 +251,7 @@ class Diver {
   }
 }
 for (const touch of [false, true]) {
-  test((touch ? '触屏' : '桌面') + ' · 任务清单在手板内收放，教学常驻，自由选记钢钎和摆放工具', async ({ browser }) => {
+  test((touch ? '触屏' : '桌面') + ' · 手板逐步讲解，清单收放保留视野，可自由选记钢钎和摆放工具', async ({ browser }) => {
     const ctx = await browser.newContext({
       baseURL: 'http://127.0.0.1:4173',
       viewport: touch ? { width: 390, height: 844 } : { width: 1440, height: 900 },
@@ -262,8 +270,27 @@ for (const touch of [false, true]) {
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
       await expect(toggle).toContainText(/主项\s*0\s*\/\s*9/)
       await expect(list).toBeHidden()
-      await expect(p.getByText('为什么', { exact: true })).toBeVisible()
-      await expect(p.getByRole('region', { name: '现场测绘图' }).getByRole('img')).toBeVisible()
+      const guide = p.locator('.nh-lesson')
+      const map = p.getByRole('region', { name: '现场测绘图' }).getByRole('img')
+      await expect(guide.getByRole('heading', { name: '在绳脚旁固定零端' })).toBeInViewport({ ratio: 1 })
+      await expect(guide).toContainText('第 1 / 2 步')
+      await expect(guide.locator('p')).toHaveText(/沿导向绳下潜.*固定基线零端/)
+      await expect(p.getByLabel('潜水手板')).not.toContainText(/现在做什么|为什么|手板记录/)
+      await expect(p.getByRole('status')).toBeInViewport({ ratio: 1 })
+      await expect(map).toBeVisible()
+      const mapPosition = await map.boundingBox()
+      const station = (await p.getByRole('region', { name: '潜水作业面' }).boundingBox())!
+      const instruments = p.locator('.nh-dive-instruments button')
+      const tops = await instruments.evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().top))
+      expect(new Set(tops).size).toBe(1)
+      if (!touch) {
+        await expect(map).toBeInViewport({ ratio: 1 })
+        const workbook = (await p.locator('.nh-workbook').boundingBox())!
+        expect(workbook.height).toBeCloseTo(station.height, 0)
+        await expect(p.locator('#dive-keys')).toBeInViewport({ ratio: 1 })
+      }
+      expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(p.viewportSize()!.width)
+      await p.screenshot({ path: 'specs/nanhai/evidence/dive-guide-' + (touch ? '390' : '1440') + '.png' })
       await expect(p.locator('main.nh-dive [aria-expanded], main.nh-dive details')).toHaveCount(1)
       await expect(p.getByRole('button', { name: /开启教学|关闭教学/ })).toHaveCount(0)
       const scene = (await d.canvas().boundingBox())!
@@ -275,7 +302,10 @@ for (const touch of [false, true]) {
       else await toggle.press('Enter')
       await expect(list.getByRole('button')).toHaveCount(10)
       await expect(list.getByText(/两处都要登记/)).toBeVisible()
-      await expect(p.getByText('为什么', { exact: true })).toBeVisible()
+      await expect(guide.locator('p')).toBeVisible()
+      await expect(guide).toContainText('固定基线零端')
+      expect(await d.canvas().boundingBox()).toEqual(scene)
+      if (!touch) expect(await map.boundingBox()).toEqual(mapPosition)
       if (touch) {
         const last = list.getByRole('button', { name: /^回收交接/ })
         await last.scrollIntoViewIfNeeded()
@@ -296,7 +326,14 @@ for (const touch of [false, true]) {
       await expect(mark).toBeVisible({ timeout: 2200 })
       await expect(button(p, '侧光')).toHaveAttribute('aria-pressed', 'false')
       const shaft: World = [1.244, 0.356, 1.751]
-      if (!touch) {
+      if (touch) {
+        const start = await d.screen(PIN)
+        const before = await d.view()
+        await d.drag([start, { x: start.x + 42, y: start.y }])
+        expect(Math.abs((await d.view()).yaw - before.yaw)).toBeGreaterThan(0.15)
+        await d.expectTask('钢钎观察', false)
+        await d.look(PIN)
+      } else {
         const start = await d.screen(shaft)
         await d.drag([start, { x: start.x + 26, y: start.y - 8 }, start])
         await d.expectTask('钢钎观察', false)
@@ -309,13 +346,15 @@ for (const touch of [false, true]) {
       await d.expectTask('布设基线', false)
       await d.pickTask('原状记录')
       await d.step('frame')
-      await expect(p.getByText('为什么', { exact: true })).toBeVisible()
+      await expect(guide.getByRole('heading', { name: '圈出清理范围' })).toBeVisible()
+      await expect(guide.locator('p')).toHaveText(/方格框的中心.*北侧泥壁/)
       await d.setTasksOpen(true)
       await expect(list.getByRole('button', { name: /^原状记录/ })).toHaveAttribute('aria-current', 'true')
       await p.reload()
       await d.step('frame')
       await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-      await expect(p.getByText('为什么', { exact: true })).toBeVisible()
+      await expect(guide.getByRole('heading', { name: '圈出清理范围' })).toBeVisible()
+      await expect(guide).toContainText('第 1 / 3 步')
       const back = await d.view()
       expect([back.x, back.z, back.h, back.yaw, back.pitch]).toEqual([
         pose.x,
@@ -372,15 +411,19 @@ for (const [name, width, height, touch, fallback, sketch] of [
       if (!freeRoute) {
         await d.pickTask('回收交接')
         await expect(p.getByRole('status')).toContainText('装入带签容器')
+        await expect(p.getByRole('status')).toContainText('瓷片定位')
         await d.use('先做瓷片定位')
         await d.step('rimHook')
         await d.pickTask('布设基线')
         await d.placeBaseline()
         await expect(d.taskToggle()).toContainText('另选任务')
         if (name === '宽屏现场摄影') await p.screenshot({ path: 'specs/nanhai/evidence/dive-next-task-1440.png' })
+        await expect(p.locator('.nh-lesson')).toContainText(/已完成.*两端已固定/)
+        await expect(p.locator('.nh-lesson')).not.toContainText('点选一块空泥面')
         await d.use('继续断木定位')
         await d.measureWood()
         await d.step('pin')
+        await expect(p.locator('.nh-lesson')).toContainText('选做')
         await d.swim(0.72, 0.99, 0.93, PIN)
         if (!touch && !fallback && !sketch) {
           await d.use('侧光')
@@ -402,6 +445,7 @@ for (const [name, width, height, touch, fallback, sketch] of [
       await d.step('frame')
       await d.placeFrameAndScale()
       await d.step('before')
+      if (name === '宽屏现场摄影') await p.screenshot({ path: 'specs/nanhai/evidence/dive-photo-1440.png' })
       await d.use('尝试清泥')
       await expect(p.getByRole('status')).toContainText('原状')
       if (sketch) {
@@ -440,10 +484,66 @@ for (const [name, width, height, touch, fallback, sketch] of [
       await d.use('停手，保留剖面')
       await d.step('trace')
       if (freeRoute) await d.use('侧光')
-      await expect(p.getByRole('application', { name: '描出泥层接触面' })).toBeVisible({ timeout: 12000 })
-      await d.stroke([wall(0.18, 0.56), wall(0.4, 0.53), wall(0.63, 0.42), wall(0.76, 0.4)])
+      const surface = p.getByRole('application', { name: '描出泥层接触面' })
+      const progress = p.locator('.nh-trace-progress')
+      const traceTools = p.locator('.nh-trace-tools')
+      const record = button(p, '收录层界观察')
+      await expect(surface).toBeVisible({ timeout: 12000 })
+      await expect(p.locator('.nh-trace-mark')).toHaveCount(2)
+      await expect(p.locator('.nh-lesson')).toContainText(/上层是细泥.*下层夹着砂粒.*金点.*取样/)
+      await expect(traceTools.getByRole('radio')).toHaveCount(0)
+      await expect(record).toBeDisabled()
+      if (fallback || name === '宽屏现场摄影') {
+        await d.use('虚线 · 待查')
+        await d.stroke([wall(0.25, 0.56), wall(0.49, 0.5), wall(0.72, 0.41)])
+        await expect(progress).toContainText('待查虚线 1 笔')
+        await expect(progress).toContainText('虚线只标记待查处')
+        await expect(record).toBeDisabled()
+        if (touch) {
+          await expect(record).toBeInViewport({ ratio: 1 })
+          await p.screenshot({ path: 'specs/nanhai/evidence/dive-trace-touch.png' })
+        }
+        if (sketch) {
+          await p.reload()
+          await d.step('trace')
+          await expect(progress).toContainText('已有的虚线只作待查记录')
+        }
+        await d.use('实线 · 可见')
+        await d.use('实线 · 可见')
+        await expect(button(p, '实线 · 可见')).toHaveAttribute('aria-pressed', 'true')
+        await d.stroke([wall(0.2, 0.06), wall(0.68, 0.07)])
+        await expect(p.getByRole('status')).toContainText('砂粒')
+        await expect(record).toBeDisabled()
+        await d.stroke([wall(0.36, 0.54), wall(0.49, 0.49)])
+        await expect(progress).toContainText('还差')
+        await expect(record).toBeDisabled()
+        await d.use('撤回一笔')
+        await expect(progress).toContainText('实线横跨 0 cm')
+        await expect(progress).toContainText('待查虚线 1 笔')
+        // The observed part of a stroke survives an overshoot at either end.
+        await d.stroke([wall(0.04, 0.55), wall(0.4, 0.53), wall(0.63, 0.42), wall(0.97, 0.44)])
+      } else if (freeRoute) {
+        await surface.press('Enter')
+        for (let i = 0; i < 3; i++) await surface.press('ArrowRight')
+        await surface.press('Enter')
+      } else {
+        await d.stroke([wall(0.18, 0.56), wall(0.4, 0.53), wall(0.63, 0.42), wall(0.76, 0.4)])
+      }
+      await expect(progress).toContainText('实线已达标')
+      await expect(p.locator('.nh-lesson')).toContainText(/上层细泥均匀，下层可见砂粒.*侧光.*明暗.*连续出现/)
+      await expect(traceTools.getByRole('radio')).toHaveCount(0)
+      await expect(record).toBeEnabled()
+      if (!touch) await expect(record).toBeInViewport({ ratio: 1 })
+      if (!touch && fallback && sketch) {
+        await p.screenshot({ path: 'specs/nanhai/evidence/dive-trace-1366.png' })
+        await p.reload()
+        await d.step('trace')
+        await expect(p.locator('.nh-lesson')).toContainText('砂粒从哪里开始连续出现')
+        await expect(record).toBeEnabled()
+      }
       await d.use('收录层界观察')
       await d.step('after')
+      if (!touch) await expect(p.locator('.nh-comparison')).toBeInViewport({ ratio: 1 })
       if (sketch) await d.sketch()
       else await d.use('按快门')
       if (freeRoute) await d.pickTask('泥样出处')
@@ -527,6 +627,7 @@ for (const [name, width, height, touch, fallback, sketch] of [
       await d.step('send')
       await d.use('示意收篮')
       await d.step('finish')
+      if (!touch) await expect(button(p, '提交交接手记')).toBeInViewport({ ratio: 1 })
       await p.getByLabel('能确认什么', { exact: true }).fill('瓷沿旁的细泥覆盖较粗砂粒，散片已登记后托取。')
       await p.getByLabel('哪里还待查', { exact: true }).fill('右侧较模糊的层界还需要另一位队员复核。')
       await d.use('提交交接手记')
@@ -541,6 +642,11 @@ for (const [name, width, height, touch, fallback, sketch] of [
       await expect(p.getByText(/水下交接已完成/)).toBeVisible()
       await expect(p.getByText(/第 1 次 · 远侧断端/)).toBeVisible()
       await expect(p.getByText(/第 2 次 · 近黄尺断端/)).toBeVisible()
+      const section = p.getByRole('img', { name: '实描的层界和泥样取样点' })
+      await expect(p.getByText(/上层细泥均匀，下层可见砂粒/)).toBeVisible()
+      await expect(section.locator('polyline:not([stroke-dasharray])')).toHaveCount(1)
+      if (fallback || name === '宽屏现场摄影')
+        await expect(section.locator('polyline[stroke-dasharray]')).toHaveCount(1)
       await expect(
         p.getByRole('img', { name: sketch ? '现场方格草图' : '玩家当时视角的带尺水下照片' }),
       ).toHaveCount(2)
@@ -583,6 +689,8 @@ test('自选两端布线，半途刷新后按实际尺向测木', async ({ brows
     await p.reload()
     await d.step('orient')
     await expect(p.getByText(/零端已固定。尺盘/)).toBeVisible()
+    await expect(p.locator('.nh-lesson')).toContainText('第 2 / 2 步')
+    await expect(p.getByRole('region', { name: '现场测绘图' }).getByRole('img')).toBeInViewport({ ratio: 1 })
     await d.swim(0.05, 0.97, 0.94, [0.15, 0.077, 1.6])
     await d.hit([0.15, 0.077, 1.6])
     await expect(p.getByRole('status')).toContainText('尺带还松')
@@ -600,6 +708,7 @@ test('自选两端布线，半途刷新后按实际尺向测木', async ({ brows
     const point: World = [a[0] + Math.sin(direction) * foot, 0.091, a[2] + Math.cos(direction) * foot]
     await d.look(point)
     await d.hit(point)
+    await p.screenshot({ path: 'specs/nanhai/evidence/dive-tape-1366.png' })
     await d.read()
     await d.step('pin')
     await p.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '潜水案卷' }).click()
@@ -650,6 +759,7 @@ test('旧馆内链接回海床，早期照片及量测仍可查阅并按原测�
   await d.pickTask('布设基线')
   await d.use('沿原测点重放基线')
   await d.step('zero')
+  await expect(page.locator('.nh-lesson')).toContainText('找回原来的零端')
   await d.swim(-0.24, -0.72, 0.94, ZERO)
   await d.hit([0.26, 0.077, 0])
   await expect(page.getByRole('status')).toContainText('原测点')

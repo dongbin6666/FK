@@ -8,6 +8,7 @@ export interface Face {
   color: Color
   shade: number
   normal: Vec
+  vertexNormals?: Vec[]
   center: Vec
   material?: number
   timber?: Station
